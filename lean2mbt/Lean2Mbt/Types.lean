@@ -36,6 +36,8 @@ structure TypesState where
   names : Std.HashSet String := {}
   /-- The definitions of the types and their conversions. -/
   lines : Array String := #[]
+  /-- Whether the conversions of recursive types limit their depth (`--limit-depth`). -/
+  limited : Bool := false
 
 abbrev TypesM := StateRefT TypesState MetaM
 
@@ -59,7 +61,7 @@ def reserved : Std.HashSet String := .ofList <| " ".intercalate [
 def reservedTypes : Std.HashSet String := .ofList <| " ".intercalate [
   "Bool Byte Bytes BytesView Char Double Error FixedArray Float FuncRef Int Int16 Int32 Int64",
   "Option ReadOnlyArray Self String StringView UInt UInt16 UInt32 UInt64 Unit V128",
-  "Array BigInt Debug Eq Repr Result"]
+  "Array BigInt CallError Debug Eq Repr Result"]
   |>.splitOn " "
 
 /-- `base`, or `base` with a number if that name is taken. -/
@@ -89,6 +91,12 @@ def pascal (n : Name) : String :=
 
 /-- The part of a MoonBit type that can be used in a name. -/
 def tag (mbt : String) : String := String.ofList (mbt.toList.filter Char.isAlphanum)
+
+/-- How the runtime calls the errors of a call. -/
+def raiseMark (raises : Bool) : String := if raises then " raise @rt.CallError" else ""
+
+/-- Whether values of a type can contain others of the same type. -/
+def isRecursive (info : InductiveVal) : Bool := info.isRec || info.isNested || info.all.length > 1
 
 mutual
 
@@ -191,8 +199,19 @@ partial def userTy (type : Lean.Expr) (info : InductiveVal) (args : Array Lean.E
   modify fun s => { s with known := s.known.push (type, ty), names := s.names.insert name }
   let repName ← liftE (typeName rep)
   let mut decl := #["///|", s!"pub(all) {if isStruct then "struct" else "enum"} {name} \{"]
-  let mut encs := #["///|", s!"fn {encName}(v : {name}) -> {repName} \{", "  match v {"]
-  let mut decs := #["///|", s!"fn {decName}(o : {repName}) -> {name} \{"]
+  -- What one call needs is measured, as in `limitDepth`.
+  let weight ← do
+    if !(← get).limited || !isRecursive info then pure none
+    else
+      let sizes ← info.ctors.mapM fun c => return (← getConstInfoCtor c).numFields
+      pure (some (20 + 4 * sizes.foldl (· + ·) 0))
+  let encRaise := raiseMark (weight.isSome || (← canBeInvalid type))
+  let mut encs := #["///|", s!"fn {encName}(v : {name}) -> {repName}{encRaise} \{"]
+  let mut decs := #["///|", s!"fn {decName}(o : {repName}) -> {name}{raiseMark (← canBeTooDeep type)} \{"]
+  if let some w := weight then
+    encs := encs ++ #[s!"  @rt.enter({w})", "  let result = match v {"]
+    decs := decs ++ #[s!"  @rt.enter({w})", "  let result ="]
+  else encs := encs.push "  match v {"
   let scrutinee := match rep with
     | .uint8 | .uint16 => "o.to_int()"
     | .uint32 => "o.reinterpret_as_int()"
@@ -270,14 +289,52 @@ partial def userTy (type : Lean.Expr) (info : InductiveVal) (args : Array Lean.E
           else decs.push s!"  \{ {commas inits} }"
       else
         let p := if ci + 1 == info.ctors.length then "_" else toString ci'.cidx
-        let value := if inits.isEmpty then cname else s!"{cname}({commas inits})"
+        -- Another type may have a constructor with the same name.
+        let value := if inits.isEmpty then s!"{name}::{cname}" else s!"{name}::{cname}({commas inits})"
         decs := decs.push s!"    {p} => {value}"
   decl := decl ++ #["} derive(Eq, Debug)", ""]
-  encs := encs ++ #["  }", "}", ""]
+  encs := encs.push "  }"
   unless isStruct do decs := decs.push "  }"
+  if let some w := weight then
+    encs := encs ++ #[s!"  @rt.leave({w})", "  result"]
+    decs := decs ++ #[s!"  @rt.leave({w})", "  result"]
+  encs := encs ++ #["}", ""]
   decs := decs ++ #["}", ""]
   modify fun s => { s with lines := s.lines ++ decl ++ encs ++ decs }
   return ty
+
+/-- Whether `p` holds for `type` or for the type of one of its fields, the fields of these, and so
+on. -/
+partial def anyInside (p : Lean.Expr → Bool) (type : Lean.Expr) :
+    StateRefT (Array Lean.Expr) TypesM Bool := do
+  let type ← whnfR (← instantiateMVars type)
+  if (← get).contains type then return false
+  modify (·.push type)
+  if p type then return true
+  match type.getAppFnArgs with
+  | (``Subtype, #[a, _]) => anyInside p a
+  | (n, args) =>
+    if isRuntimeBuiltinType n && args.isEmpty then return false
+    let some (.inductInfo info) := (← getEnv).find? n | return false
+    for c in info.ctors do
+      for f in ← ctorFields (← getConstInfoCtor c) type.getAppFn.constLevels! (args.extract 0 info.numParams) do
+        if let some (_, t) := f then
+          if ← anyInside p t then return true
+    return false
+
+/-- Whether MoonBit has values for `type` that Lean does not have. -/
+partial def canBeInvalid (type : Lean.Expr) : TypesM Bool :=
+  (anyInside (fun t => [``Nat, ``Int8, ``Char, ``String].any t.isConstOf) type).run' #[]
+
+/-- Whether the conversion of a value can go deep into it. -/
+partial def canBeTooDeep (type : Lean.Expr) : TypesM Bool := do
+  if !(← get).limited then return false
+  let env ← getEnv
+  let isDeep (t : Lean.Expr) := match t.getAppFn.constName?.bind env.find? with
+    -- Lists are converted in a loop.
+    | some (.inductInfo info) => info.name != ``List && isRecursive info
+    | _ => false
+  (anyInside isDeep type).run' #[]
 
 /-- What a parameter of a type adds to its name. Propositions, predicates and proofs add nothing,
 and a value has to be a literal or a constant. -/
@@ -333,6 +390,7 @@ def wrapper (c : Collected) (root : Name) (d : Decl) : TypesM (Array String) := 
     let mut used : Std.HashSet String := {}
     let mut params := #[]
     let mut args := #[]
+    let mut raises := c.raises.contains root
     for x in xs, p in d.params do
       let t ← inferType x
       if ← isProp t then
@@ -348,6 +406,7 @@ def wrapper (c : Collected) (root : Name) (d : Decl) : TypesM (Array String) := 
       used := used.insert n
       params := params.push s!"{n} : {ty.mbt}"
       args := args.push (ty.enc n)
+      raises := raises || (← canBeInvalid t) || (← canBeTooDeep t)
     if (← whnf result).isForall then throwError "{root} returns a function, which is not supported yet"
     let ty ← toTy result
     unless ← sameRep ty.rep d.resultType do
@@ -356,8 +415,11 @@ def wrapper (c : Collected) (root : Name) (d : Decl) : TypesM (Array String) := 
     let (callStr, _) ← liftE (((call root args).run ctx).run {})
     let doc := (← findDocString? (← getEnv) root).toArray.flatMap fun s =>
       (s.trimAscii.toString.splitOn "\n").toArray.map (s!"/// {·}")
-    return #["///|"] ++ doc ++ #[s!"pub fn {snake root}({commas params}) -> {ty.mbt} \{",
-      s!"  let result = {callStr}", s!"  {ty.dec "result"}", "}", ""]
+    let deep := c.raises.contains root || (← canBeTooDeep result) || (← xs.anyM fun x => do canBeTooDeep (← inferType x))
+    let body := #[s!"  let result = {callStr}", s!"  {ty.dec "result"}"]
+    let body := if deep then #["  @rt.limited(() => {"] ++ body.map ("  " ++ ·) ++ #["  })"] else body
+    return #["///|"] ++ doc ++ #[s!"pub fn {snake root}({commas params}) -> {ty.mbt}{raiseMark (raises || deep)} \{"]
+      ++ body ++ #["}", ""]
 where
   /-- Whether two IR types are the same MoonBit type. -/
   sameRep (a b : IRType) : TypesM Bool := return a == b || (!a.isScalar && !b.isScalar)

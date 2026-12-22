@@ -3,17 +3,20 @@ package "bobzhang/lean/lean2mbt/runtime"
 
 import {
   "moonbitlang/core/bigint",
+  "moonbitlang/core/debug",
   "moonbitlang/core/ref",
 }
 
 // Values
 pub fn apply(Obj, FixedArray[Obj]) -> Obj
 
+pub fn apply_limited(Obj, FixedArray[Obj]) -> Obj raise CallError
+
 pub fn array(Array[Obj]) -> Obj
 
-pub fn[T] array_in(Array[T], (T) -> Obj) -> Obj
+pub fn[T] array_in(Array[T], (T) -> Obj raise?) -> Obj raise?
 
-pub fn[T] array_out(Obj, (Obj) -> T) -> Array[T]
+pub fn[T] array_out(Obj, (Obj) -> T raise?) -> Array[T] raise?
 
 pub fn big_lit(String) -> Obj
 
@@ -99,7 +102,7 @@ pub fn c_tanh(Double) -> Double
 
 pub fn c_trunc(Double) -> Double
 
-pub fn char_in(Char) -> UInt32
+pub fn char_in(Char) -> UInt32 raise CallError
 
 pub fn char_out(UInt32) -> Char
 
@@ -108,6 +111,8 @@ pub fn ctor(Int32, FixedArray[Obj], Int32) -> Obj
 pub fn dec(Obj) -> Unit
 
 pub fn del(Obj) -> Unit
+
+pub fn enter(Int32) -> Unit raise CallError
 
 pub let erased : Obj
 
@@ -123,7 +128,7 @@ pub fn i64_in(Int64) -> UInt64
 
 pub fn i64_out(UInt64) -> Int64
 
-pub fn i8_in(Int32) -> Byte
+pub fn i8_in(Int32) -> Byte raise CallError
 
 pub fn i8_out(Byte) -> Int32
 
@@ -989,13 +994,19 @@ pub fn lean_usize_to_uint8(UInt64) -> Byte
 
 pub fn lean_usize_xor(UInt64, UInt64) -> UInt64
 
-pub fn[T] list_in(Array[T], (T) -> Obj) -> Obj
+pub fn leave(Int32) -> Unit
 
-pub fn[T] list_out(Obj, (Obj) -> T) -> Array[T]
+pub fn[T] limited(() -> T raise CallError) -> T raise CallError
+
+pub fn[T] list_in(Array[T], (T) -> Obj raise?) -> Obj raise?
+
+pub fn[T] list_out(Obj, (Obj) -> T raise?) -> Array[T] raise?
+
+pub let max_depth : @ref.Ref[Int32]
 
 pub fn mk_string(String) -> Obj
 
-pub fn nat_in(@bigint.BigInt) -> Obj
+pub fn nat_in(@bigint.BigInt) -> Obj raise CallError
 
 pub fn norm(@bigint.BigInt) -> Obj
 
@@ -1003,11 +1014,11 @@ pub let on_panic : @ref.Ref[(String) -> Unit]
 
 pub fn[T] once(T) -> Once[T]
 
-pub fn[T] option_in(T?, (T) -> Obj) -> Obj
+pub fn[T] option_in(T?, (T) -> Obj raise?) -> Obj raise?
 
-pub fn[T] option_out(Obj, (Obj) -> T) -> T?
+pub fn[T] option_out(Obj, (Obj) -> T raise?) -> T? raise?
 
-pub fn pap(Int32, (FixedArray[Obj]) -> Obj, FixedArray[Obj]) -> Obj
+pub fn pap(Int32, (FixedArray[Obj]) -> Obj raise CallError, FixedArray[Obj]) -> Obj
 
 pub fn persist(Obj) -> Obj
 
@@ -1015,9 +1026,9 @@ pub fn proj(Obj, Int32) -> Obj
 
 pub fn reset(Obj, Int32) -> Obj
 
-pub fn[T, E] result_in(Result[T, E], (T) -> Obj, (E) -> Obj) -> Obj
+pub fn[T, E] result_in(Result[T, E], (T) -> Obj raise?, (E) -> Obj raise?) -> Obj raise?
 
-pub fn[T, E] result_out(Obj, (Obj) -> T, (Obj) -> E) -> Result[T, E]
+pub fn[T, E] result_out(Obj, (Obj) -> T raise?, (Obj) -> E raise?) -> Result[T, E] raise?
 
 pub fn reuse(Obj, Int32, Int32, Int32) -> Obj
 
@@ -1047,7 +1058,7 @@ pub fn sset_u64(Obj, Int32, Int32, UInt64) -> Unit
 
 pub fn sset_u8(Obj, Int32, Int32, Byte) -> Unit
 
-pub fn string_in(String) -> Obj
+pub fn string_in(String) -> Obj raise CallError
 
 pub fn tag(Obj) -> Int32
 
@@ -1067,9 +1078,14 @@ pub fn unbox_u8(Obj) -> Byte
 
 pub fn[T] unreach() -> T
 
-pub let version_0_1_0 : Unit
+pub let version_0_2_0 : Unit
 
 // Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror CallError {
+  InvalidArgument(String)
+  TooDeep
+}
 
 // Types and methods
 pub(all) enum Obj {
@@ -1080,12 +1096,12 @@ pub(all) enum Obj {
   Ctor(mut rc~ : Int32, mut tag~ : Int32, mut low~ : UInt64, objs~ : FixedArray[Obj], sc~ : FixedArray[Byte])
   Arr(mut rc~ : Int32, data~ : Array[Obj])
   Str(mut rc~ : Int32, mut data~ : FixedArray[Byte], mut size~ : Int32, mut len~ : Int32)
-  Clo(mut rc~ : Int32, arity~ : Int32, fun~ : (FixedArray[Obj]) -> Obj, args~ : FixedArray[Obj])
+  Clo(mut rc~ : Int32, arity~ : Int32, fun~ : (FixedArray[Obj]) -> Obj raise CallError, args~ : FixedArray[Obj])
   Bytes(mut rc~ : Int32, mut data~ : FixedArray[Byte], mut size~ : Int32)
 }
 
 type Once[T]
-pub fn[T] Once::get(Self[T], () -> T) -> T
+pub fn[T] Once::get(Self[T], () -> T raise?) -> T raise?
 
 // Type aliases
 

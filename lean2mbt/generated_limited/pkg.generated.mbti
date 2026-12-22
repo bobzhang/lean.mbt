@@ -1,0 +1,75 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/lean/lean2mbt/generated_limited"
+
+import {
+  "bobzhang/lean/lean2mbt/runtime",
+  "moonbitlang/core/bigint",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn add_up(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
+
+pub fn composed(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
+
+pub fn countdown_from(@bigint.BigInt) -> Result[@bigint.BigInt, String] raise @runtime.CallError
+
+pub fn deep_report(@bigint.BigInt) -> Array[@bigint.BigInt] raise @runtime.CallError
+
+pub fn eval(Array[(String, @bigint.BigInt)], Expr) -> Result[@bigint.BigInt, String] raise @runtime.CallError
+
+pub fn insert_key(Tree, @bigint.BigInt, String) -> Tree raise @runtime.CallError
+
+pub fn insertion_sort(Array[@bigint.BigInt]) -> Array[@bigint.BigInt] raise @runtime.CallError
+
+pub fn keys(Tree) -> Array[@bigint.BigInt] raise @runtime.CallError
+
+pub fn looped(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
+
+pub fn parity(@bigint.BigInt) -> String raise @runtime.CallError
+
+pub fn ping(@bigint.BigInt, String) -> @bigint.BigInt raise @runtime.CallError
+
+pub fn rose_tower(@bigint.BigInt) -> Rose raise @runtime.CallError
+
+pub fn rose_value(Rose) -> @bigint.BigInt raise @runtime.CallError
+
+pub fn tower_sum(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
+
+pub fn uses_constant(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
+
+pub fn wide_sum(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Color {
+  Red
+  Black
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Expr {
+  Num(n~ : @bigint.BigInt)
+  Var(name~ : String)
+  Add(a~ : Expr, b~ : Expr)
+  Mul(a~ : Expr, b~ : Expr)
+  Div(a~ : Expr, b~ : Expr)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Rose {
+  Node(value~ : @bigint.BigInt, children~ : Array[Rose])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Tree {
+  Leaf
+  Node(color~ : Color, left~ : Tree, key~ : @bigint.BigInt, value~ : String, right~ : Tree)
+}
+
+// Type aliases
+pub using @runtime {type CallError}
+
+// Traits

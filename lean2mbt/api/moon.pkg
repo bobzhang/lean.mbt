@@ -1,4 +1,6 @@
 import {
   "bobzhang/lean/lean2mbt/generated",
+  "bobzhang/lean/lean2mbt/generated_limited" @limited,
   "bobzhang/lean/lean2mbt/generated_names" @names,
+  "bobzhang/lean/lean2mbt/runtime",
 } for "test"

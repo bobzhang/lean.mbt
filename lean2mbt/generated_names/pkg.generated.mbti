@@ -2,32 +2,33 @@
 package "bobzhang/lean/lean2mbt/generated_names"
 
 import {
+  "bobzhang/lean/lean2mbt/runtime",
   "moonbitlang/core/bigint",
   "moonbitlang/core/debug",
 }
 
 // Values
-pub fn add(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt
+pub fn add(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 
-pub fn advance(RunRed) -> RunRed
+pub fn advance(RunRed) -> RunRed raise @runtime.CallError
 
-pub fn array_in(LeanArray) -> Array[@bigint.BigInt]
+pub fn array_in(LeanArray) -> Array[@bigint.BigInt] raise @runtime.CallError
 
-pub fn bump(@bigint.BigInt) -> @bigint.BigInt
+pub fn bump(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 
-pub fn bump_repr(LeanRepr) -> LeanRepr
+pub fn bump_repr(LeanRepr) -> LeanRepr raise @runtime.CallError
 
-pub fn clamp(@bigint.BigInt) -> (Bounded10, Bounded20)
+pub fn clamp(@bigint.BigInt) -> (Bounded10, Bounded20) raise @runtime.CallError
 
 pub fn cost() -> @bigint.BigInt
 
-pub fn even(@bigint.BigInt) -> @bigint.BigInt
+pub fn even(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 
-pub fn fact(@bigint.BigInt) -> PLift
+pub fn fact(@bigint.BigInt) -> PLift raise @runtime.CallError
 
 pub fn guarded_loop(Bool) -> @bigint.BigInt
 
-pub fn init_(@bigint.BigInt) -> @bigint.BigInt
+pub fn init_(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 
 pub fn keep16(Int16) -> Int16?
 
@@ -35,45 +36,45 @@ pub fn keep32(Int32) -> (Int32, Int32)
 
 pub fn keep64(Int64) -> Int64
 
-pub fn keep8(Int32) -> Int32
+pub fn keep8(Int32) -> Int32 raise @runtime.CallError
 
 pub fn keep_size(Int64) -> Array[Int64]
 
-pub fn l_x(@bigint.BigInt) -> @bigint.BigInt
+pub fn l_x(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 
-pub fn lean_fn_shadow(@bigint.BigInt) -> @bigint.BigInt
+pub fn lean_fn_shadow(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 
-pub fn main_(@bigint.BigInt) -> @bigint.BigInt
+pub fn main_(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 
-pub fn middle(Triple) -> @bigint.BigInt
+pub fn middle(Triple) -> @bigint.BigInt raise @runtime.CallError
 
-pub fn mirror(BTree) -> BTree
+pub fn mirror(BTree) -> BTree raise @runtime.CallError
 
-pub fn mix(@bigint.BigInt) -> @bigint.BigInt
+pub fn mix(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 
-pub fn mk_tagged(@bigint.BigInt) -> Tagged
+pub fn mk_tagged(@bigint.BigInt) -> Tagged raise @runtime.CallError
 
-pub fn multiline(@bigint.BigInt) -> @bigint.BigInt
+pub fn multiline(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 
 pub fn next(Light) -> Light
 
-pub fn odd(@bigint.BigInt) -> @bigint.BigInt
+pub fn odd(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 
-pub fn only_bit(@bigint.BigInt) -> @bigint.BigInt
+pub fn only_bit(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 
-pub fn positive(@bigint.BigInt) -> CheckedBigInt
+pub fn positive(@bigint.BigInt) -> CheckedBigInt raise @runtime.CallError
 
-pub fn proof_assert_(@bigint.BigInt) -> @bigint.BigInt
+pub fn proof_assert_(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 
-pub fn rotate(Locals) -> Locals
+pub fn rotate(Locals) -> Locals raise @runtime.CallError
 
-pub fn some_bits(@bigint.BigInt) -> Array[OnlyBit]
+pub fn some_bits(@bigint.BigInt) -> Array[OnlyBit] raise @runtime.CallError
 
-pub fn sum_ext(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt
+pub fn sum_ext(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 
-pub fn weigh(@bigint.BigInt, @bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt
+pub fn weigh(@bigint.BigInt, @bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 
-pub fn x(@bigint.BigInt) -> @bigint.BigInt
+pub fn x(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 
 // Errors
 
@@ -150,5 +151,6 @@ pub(all) struct Triple {
 }
 
 // Type aliases
+pub using @runtime {type CallError}
 
 // Traits

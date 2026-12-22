@@ -26,22 +26,24 @@ fn main {
   })
   if args is ["bench", n] {
     let n = BigInt::from_int(number(n))
-    timed("bench", () => @generated.bench(n).to_string())
-    timed("tree", () => @generated.bench_tree(n).to_string())
-    let xs = @generated.randoms(5, 3000).map(x => BigInt::from_uint64(x))
-    timed("sort", () => @generated.insertion_sort(xs).length().to_string())
+    timed("bench", () => (try! @generated.bench(n)).to_string())
+    timed("tree", () => (try! @generated.bench_tree(n)).to_string())
+    let xs = (try! @generated.randoms(5, 3000)).map(x => BigInt::from_uint64(x))
+    timed("sort", () => {
+      (try! @generated.insertion_sort(xs)).length().to_string()
+    })
   } else if args is ["libm"] {
-    for row in @generated.libm_table(@generated.randoms(1, 2000)) {
+    for row in @generated.libm_table(try! @generated.randoms(1, 2000)) {
       println("\{row.0} [\{row.1.map(x => x.to_string()).join(", ")}]")
     }
   } else {
     for a in args {
       let seed = number(a)
       for
-        l in @generated.report(
+        l in (try! @generated.report(
           seed.to_uint64(),
           BigInt::from_int(20 + seed % 50),
-        ) {
+        )) {
         println(l)
       }
     }

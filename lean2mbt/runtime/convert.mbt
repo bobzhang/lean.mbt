@@ -1,24 +1,24 @@
 // Conversions between MoonBit values and objects, for the generated public functions.
-// `_in` makes an owned object. `_out` borrows one.
+// `_in` makes an owned object. `_out` borrows one. A value that the Lean type does not have is an
+// `InvalidArgument`.
 
 ///|
-/// Aborts on a negative number.
-pub fn nat_in(n : BigInt) -> Obj {
+pub fn nat_in(n : BigInt) -> Obj raise CallError {
   if n < 0N {
-    abort("lean2mbt: a Nat can not be negative")
+    raise InvalidArgument("a Nat can not be negative")
   }
   norm(n)
 }
 
 ///|
-fn check_scalar_value(c : Int32) -> Unit {
+fn check_scalar_value(c : Int32) -> Unit raise CallError {
   if c < 0 || c > 0x10ffff || (c >= 0xd800 && c <= 0xdfff) {
-    abort("lean2mbt: not a Unicode scalar value")
+    raise InvalidArgument("not a Unicode scalar value")
   }
 }
 
 ///|
-pub fn char_in(c : Char) -> UInt32 {
+pub fn char_in(c : Char) -> UInt32 raise CallError {
   check_scalar_value(c.to_int())
   c.to_uint()
 }
@@ -29,8 +29,8 @@ pub fn char_out(c : UInt32) -> Char {
 }
 
 ///|
-/// Aborts on an unpaired surrogate, which a Lean string can not contain.
-pub fn string_in(s : String) -> Obj {
+/// Refuses an unpaired surrogate, which a Lean string can not contain.
+pub fn string_in(s : String) -> Obj raise CallError {
   for c in s {
     check_scalar_value(c.to_int())
   }
@@ -50,17 +50,17 @@ pub fn bytes_out(a : Obj) -> Bytes {
 }
 
 ///|
-pub fn[T] array_in(xs : Array[T], f : (T) -> Obj) -> Obj {
+pub fn[T] array_in(xs : Array[T], f : (T) -> Obj raise?) -> Obj raise? {
   array(xs.map(f))
 }
 
 ///|
-pub fn[T] array_out(a : Obj, f : (Obj) -> T) -> Array[T] {
+pub fn[T] array_out(a : Obj, f : (Obj) -> T raise?) -> Array[T] raise? {
   data(a).map(f)
 }
 
 ///|
-pub fn[T] list_in(xs : Array[T], f : (T) -> Obj) -> Obj {
+pub fn[T] list_in(xs : Array[T], f : (T) -> Obj raise?) -> Obj raise? {
   let mut l = small[0]
   for i = xs.length() - 1; i >= 0; i = i - 1 {
     l = ctor(1, [f(xs[i]), l], 0)
@@ -69,7 +69,7 @@ pub fn[T] list_in(xs : Array[T], f : (T) -> Obj) -> Obj {
 }
 
 ///|
-pub fn[T] list_out(l : Obj, f : (Obj) -> T) -> Array[T] {
+pub fn[T] list_out(l : Obj, f : (Obj) -> T raise?) -> Array[T] raise? {
   let xs = []
   let mut rest = l
   while rest is Ctor(objs~, ..) {
@@ -80,7 +80,7 @@ pub fn[T] list_out(l : Obj, f : (Obj) -> T) -> Array[T] {
 }
 
 ///|
-pub fn[T] option_in(x : T?, f : (T) -> Obj) -> Obj {
+pub fn[T] option_in(x : T?, f : (T) -> Obj raise?) -> Obj raise? {
   match x {
     None => small[0]
     Some(x) => ctor(1, [f(x)], 0)
@@ -88,7 +88,7 @@ pub fn[T] option_in(x : T?, f : (T) -> Obj) -> Obj {
 }
 
 ///|
-pub fn[T] option_out(x : Obj, f : (Obj) -> T) -> T? {
+pub fn[T] option_out(x : Obj, f : (Obj) -> T raise?) -> T? raise? {
   match x {
     Ctor(objs~, ..) => Some(f(objs[0]))
     _ => None
@@ -99,9 +99,9 @@ pub fn[T] option_out(x : Obj, f : (Obj) -> T) -> T? {
 /// `Except`
 pub fn[T, E] result_in(
   x : Result[T, E],
-  ok : (T) -> Obj,
-  err : (E) -> Obj,
-) -> Obj {
+  ok : (T) -> Obj raise?,
+  err : (E) -> Obj raise?,
+) -> Obj raise? {
   match x {
     Err(e) => ctor(0, [err(e)], 0)
     Ok(v) => ctor(1, [ok(v)], 0)
@@ -111,9 +111,9 @@ pub fn[T, E] result_in(
 ///|
 pub fn[T, E] result_out(
   x : Obj,
-  ok : (Obj) -> T,
-  err : (Obj) -> E,
-) -> Result[T, E] {
+  ok : (Obj) -> T raise?,
+  err : (Obj) -> E raise?,
+) -> Result[T, E] raise? {
   let v = proj(x, 0)
   if tag(x) == 0 {
     Err(err(v))
@@ -124,9 +124,9 @@ pub fn[T, E] result_out(
 
 ///|
 /// An `Int8`. MoonBit has no such type, so it is an `Int32` that has to be in range.
-pub fn i8_in(x : Int32) -> Byte {
+pub fn i8_in(x : Int32) -> Byte raise CallError {
   if x < -128 || x > 127 {
-    abort("lean2mbt: an Int8 must be between -128 and 127")
+    raise InvalidArgument("an Int8 must be between -128 and 127")
   }
   x.to_byte()
 }

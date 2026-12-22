@@ -40,6 +40,19 @@ This builds `MyModule`, and writes two packages: `verified` with the functions, 
 compile them. Do not edit them, not even their `moon.pkg`: the next run overwrites both, but never
 files that it has not written.
 
+A function raises `CallError` if MoonBit has values for its arguments that Lean does not have: a
+negative `Nat`, an `Int8` out of range, or a `String` or `Char` with an unpaired surrogate.
+Functions without such arguments do not raise anything.
+
+```moonbit
+try {
+  println(@verified.insertion_sort(numbers))
+} catch {
+  InvalidArgument(message) => println("bad input: \{message}")
+  TooDeep => println("too deep") // only with --limit-depth, see below
+}
+```
+
 After an update of lean2mbt, translate all your packages again. One that needs another version of
 the runtime does not compile, and the error names `version_...`. To keep the runtime somewhere
 else, pass `--runtime-package PACKAGE`; then only the functions are written.
@@ -53,12 +66,29 @@ becomes `a2`), a reserved word gets a `_`, and a type that MoonBit already has g
 `Lean`. The parameters of a type become part of its name: `Bounded 10` becomes `Bounded10`. Two
 functions or two types with the same name are refused.
 
+## Deep recursion
+
+Recursion that does not become a loop uses the stack, and a stack overflow ends the program, or
+the whole WebAssembly instance. If the input is not under your control, translate with
+`--limit-depth`. The call then raises `TooDeep` instead, and later calls work as usual. This also
+covers arguments and results that are nested deeply.
+
+The limit is an estimate: every function on the stack counts as much as it has variables, and
+the sum has to stay below `@lean2mbt_runtime.max_depth`. The default is cautious. It leaves at
+least half of the usual stack free (Node.js, `moonrun`, and 8 MB for native code), and allows
+about 1,400 calls of `parity`, lists of 900 numbers in `insertion_sort`, and expressions of
+depth 300 in `eval` on wasm, wasm-gc and js, and much more on native. Change `max_depth` if your
+stack has another size, and test it with input that is too deep: other engines, and threads with
+a small stack, may need a lower limit.
+
+It costs up to 10% of the speed in the benchmarks below, and a deep recursion needs more stack.
+
 ## Development
 
 Run these in this directory.
 
 ```sh
-./examples.sh       # builds the examples and translates them into generated/ and generated_names/
+./examples.sh       # builds the examples and translates them into generated*/
 ./test.sh           # compares them with native Lean on native, wasm-gc, js and wasm
 ./install_test.sh   # uses the translator from a new project; also part of test.sh
 ```
@@ -114,7 +144,7 @@ could claim anything.
 
 ## Limits
 
-- **Deep recursion uses the stack.** Only self tail calls become loops. Functions that call
+- **Deep recursion uses the stack**, see above for how to limit it. Only self tail calls become loops. Functions that call
   each other in tail position do not: `parity 10000` overflows the stack on js and wasm,
   `parity 100000` on wasm-gc, `parity 1000000` on native. `insertion_sort`, which is not tail
   recursive, handles 50,000 elements on native, 10,000 on wasm and wasm-gc, and 1,000 on js.
@@ -133,6 +163,8 @@ could claim anything.
 - `panic!` prints its message to stderr and continues with the default value, as in Lean. On
   wasm-gc the message goes to stdout, because MoonBit has no stderr there. Set `on_panic` in
   the runtime to change that.
+- Numbers that need more memory than there is, such as `1 <<< (1 <<< 40)`, end the program, as in
+  native Lean. `--limit-depth` does not change that.
 - On js, numbers of about 2^30 bits and more exceed the engine's `BigInt` and end the program.
 - An array capacity that Lean could not allocate is ignored instead of ending the program.
 - `USize` has 64 bits on every backend.

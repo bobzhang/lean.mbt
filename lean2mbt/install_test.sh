@@ -23,7 +23,18 @@ def shout (s : String) : ByteArray := s.toUpper.toUTF8
 END
 printf 'name = "demo/web"\n\nversion = "0.1.0"\n' > web/moon.mod
 printf 'import {\n  "demo/web/verified",\n}\n\npkgtype(kind: "executable")\n' > web/app/moon.pkg
-printf 'fn main {\n  println(@verified.double(21N))\n  println(@verified.shout("hi").length())\n}\n' > web/app/main.mbt
+cat > web/app/main.mbt <<'END'
+fn main {
+  try {
+    println(@verified.double(21N))
+    println(@verified.shout("hi").length())
+    println(@verified.double(-1N))
+  } catch {
+    InvalidArgument(message) => println(message)
+    TooDeep => println("too deep")
+  }
+}
+END
 
 translate() { lake exe lean2mbt "$@" > out.txt 2>&1; }
 translate --out web/verified Demo double shout || { fail "can not translate"; cat out.txt; exit 1; }
@@ -31,7 +42,8 @@ translate --out web/verified Demo double shout || { fail "can not translate"; ca
 for t in wasm wasm-gc native js; do
   (cd web && moon run app --target $t 2>&1) > run.txt
   [ "$(cat run.txt)" = "42
-2" ] || { fail "$t"; cat run.txt; }
+2
+a Nat can not be negative" ] || { fail "$t"; cat run.txt; }
 done
 (cd web && moon fmt --check verified lean2mbt_runtime > /dev/null 2>&1) || fail "the output is not formatted"
 

@@ -7,7 +7,10 @@
 // - `Names.evenExt` is replaced by `Names.even` without a proof (extern)
 
 ///|
-let leanRuntime : Unit = @rt.version_0_1_0
+let leanRuntime : Unit = @rt.version_0_2_0
+
+///|
+pub using @rt {type CallError}
 
 ///|
 #derive(Eq, Debug)
@@ -18,7 +21,7 @@ pub(all) struct Triple {
 }
 
 ///|
-fn encode_Triple(v : Triple) -> @rt.Obj {
+fn encode_Triple(v : Triple) -> @rt.Obj raise @rt.CallError {
   match v {
     { a, a2, a3, } =>
       @rt.ctor(0, [@rt.nat_in(a), @rt.nat_in(a2), @rt.nat_in(a3)], 0)
@@ -44,7 +47,7 @@ pub(all) struct Locals {
 }
 
 ///|
-fn encode_Locals(v : Locals) -> @rt.Obj {
+fn encode_Locals(v : Locals) -> @rt.Obj raise @rt.CallError {
   match v {
     { v2, o2, r2, self, } => {
       let r = @rt.ctor(0, [@rt.nat_in(o2)], 10)
@@ -86,9 +89,9 @@ fn encode_Light(v : Light) -> Byte {
 ///|
 fn decode_Light(o : Byte) -> Light {
   match o.to_int() {
-    0 => Red
-    1 => Red2
-    _ => Red22
+    0 => Light::Red
+    1 => Light::Red2
+    _ => Light::Red22
   }
 }
 
@@ -99,7 +102,7 @@ pub(all) struct LeanArray {
 }
 
 ///|
-fn encode_LeanArray(v : LeanArray) -> @rt.Obj {
+fn encode_LeanArray(v : LeanArray) -> @rt.Obj raise @rt.CallError {
   match v {
     { size, } => @rt.nat_in(size)
   }
@@ -117,7 +120,7 @@ pub(all) struct LeanRepr {
 }
 
 ///|
-fn encode_LeanRepr(v : LeanRepr) -> @rt.Obj {
+fn encode_LeanRepr(v : LeanRepr) -> @rt.Obj raise @rt.CallError {
   match v {
     { n, } => @rt.nat_in(n)
   }
@@ -135,7 +138,7 @@ pub(all) struct Tagged {
 }
 
 ///|
-fn encode_Tagged(v : Tagged) -> @rt.Obj {
+fn encode_Tagged(v : Tagged) -> @rt.Obj raise @rt.CallError {
   match v {
     { val, } => @rt.ctor(0, [@rt.nat_in(val)], 1)
   }
@@ -171,7 +174,7 @@ pub(all) enum BTree {
 }
 
 ///|
-fn encode_BTree(v : BTree) -> @rt.Obj {
+fn encode_BTree(v : BTree) -> @rt.Obj raise @rt.CallError {
   match v {
     Leaf => @rt.box(0)
     Node(left~, value~, right~) =>
@@ -186,9 +189,9 @@ fn encode_BTree(v : BTree) -> @rt.Obj {
 ///|
 fn decode_BTree(o : @rt.Obj) -> BTree {
   match @rt.tag(o) {
-    0 => Leaf
+    0 => BTree::Leaf
     _ =>
-      Node(
+      BTree::Node(
         left=decode_BTree(@rt.proj(o, 0)),
         value=@rt.to_big(@rt.proj(o, 1)),
         right=decode_BTree(@rt.proj(o, 2)),
@@ -203,7 +206,7 @@ pub(all) struct Bounded10 {
 }
 
 ///|
-fn encode_Bounded10(v : Bounded10) -> @rt.Obj {
+fn encode_Bounded10(v : Bounded10) -> @rt.Obj raise @rt.CallError {
   match v {
     { val, } => @rt.nat_in(val)
   }
@@ -221,7 +224,7 @@ pub(all) struct Bounded20 {
 }
 
 ///|
-fn encode_Bounded20(v : Bounded20) -> @rt.Obj {
+fn encode_Bounded20(v : Bounded20) -> @rt.Obj raise @rt.CallError {
   match v {
     { val, } => @rt.nat_in(val)
   }
@@ -239,7 +242,7 @@ pub(all) struct CheckedBigInt {
 }
 
 ///|
-fn encode_CheckedBigInt(v : CheckedBigInt) -> @rt.Obj {
+fn encode_CheckedBigInt(v : CheckedBigInt) -> @rt.Obj raise @rt.CallError {
   match v {
     { val, } => @rt.nat_in(val)
   }
@@ -274,7 +277,7 @@ pub(all) struct RunRed {
 }
 
 ///|
-fn encode_RunRed(v : RunRed) -> @rt.Obj {
+fn encode_RunRed(v : RunRed) -> @rt.Obj raise @rt.CallError {
   match v {
     { steps, } => @rt.nat_in(steps)
   }
@@ -286,37 +289,41 @@ fn decode_RunRed(o : @rt.Obj) -> RunRed {
 }
 
 ///|
-pub fn weigh(a : BigInt, a2 : BigInt, a3 : BigInt) -> BigInt {
+pub fn weigh(
+  a : BigInt,
+  a2 : BigInt,
+  a3 : BigInt,
+) -> BigInt raise @rt.CallError {
   let result = leanFn_Names_weigh(@rt.nat_in(a), @rt.nat_in(a2), @rt.nat_in(a3))
   @rt.to_big(result)
 }
 
 ///|
-pub fn middle(x : Triple) -> BigInt {
+pub fn middle(x : Triple) -> BigInt raise @rt.CallError {
   let result = leanFn_Names_middle(encode_Triple(x))
   @rt.to_big(result)
 }
 
 ///|
-pub fn rotate(x : Locals) -> Locals {
+pub fn rotate(x : Locals) -> Locals raise @rt.CallError {
   let result = leanFn_Names_rotate(encode_Locals(x))
   decode_Locals(result)
 }
 
 ///|
-pub fn bump(and_ : BigInt) -> BigInt {
+pub fn bump(and_ : BigInt) -> BigInt raise @rt.CallError {
   let result = leanFn_Names_bump(@rt.nat_in(and_))
   @rt.to_big(result)
 }
 
 ///|
-pub fn init_(n : BigInt) -> BigInt {
+pub fn init_(n : BigInt) -> BigInt raise @rt.CallError {
   let result = leanFn_Names_Sub_init(@rt.nat_in(n))
   @rt.to_big(result)
 }
 
 ///|
-pub fn main_(n : BigInt) -> BigInt {
+pub fn main_(n : BigInt) -> BigInt raise @rt.CallError {
   let result = leanFn_Names_Sub_main(@rt.nat_in(n))
   @rt.to_big(result)
 }
@@ -328,25 +335,25 @@ pub fn next(a : Light) -> Light {
 }
 
 ///|
-pub fn array_in(x : LeanArray) -> Array[BigInt] {
+pub fn array_in(x : LeanArray) -> Array[BigInt] raise @rt.CallError {
   let result = leanFn_Names_arrayIn(encode_LeanArray(x))
   @rt.list_out(result, x => @rt.to_big(x))
 }
 
 ///|
-pub fn x(n : BigInt) -> BigInt {
+pub fn x(n : BigInt) -> BigInt raise @rt.CallError {
   let result = leanFn_Names_x(@rt.nat_in(n))
   @rt.to_big(result)
 }
 
 ///|
-pub fn l_x(n : BigInt) -> BigInt {
+pub fn l_x(n : BigInt) -> BigInt raise @rt.CallError {
   let result = leanFn_Names_l__x(@rt.nat_in(n))
   @rt.to_big(result)
 }
 
 ///|
-pub fn lean_fn_shadow(lean_fn_shadow : BigInt) -> BigInt {
+pub fn lean_fn_shadow(lean_fn_shadow : BigInt) -> BigInt raise @rt.CallError {
   let result = leanFn_Names_leanFn__shadow(@rt.nat_in(lean_fn_shadow))
   @rt.to_big(result)
 }
@@ -358,19 +365,19 @@ pub fn cost() -> BigInt {
 }
 
 ///|
-pub fn mix(n : BigInt) -> BigInt {
+pub fn mix(n : BigInt) -> BigInt raise @rt.CallError {
   let result = leanFn_Names_mix(@rt.nat_in(n))
   @rt.to_big(result)
 }
 
 ///|
-pub fn multiline(n : BigInt) -> BigInt {
+pub fn multiline(n : BigInt) -> BigInt raise @rt.CallError {
   let result = leanFn_Names_multiline(@rt.nat_in(n))
   @rt.to_big(result)
 }
 
 ///|
-pub fn keep8(n : Int32) -> Int32 {
+pub fn keep8(n : Int32) -> Int32 raise @rt.CallError {
   let result = leanFn_Names_keep8(@rt.i8_in(n))
   @rt.i8_out(result)
 }
@@ -404,7 +411,7 @@ pub fn keep_size(n : Int64) -> Array[Int64] {
 }
 
 ///|
-pub fn sum_ext(a : BigInt, a2 : BigInt) -> BigInt {
+pub fn sum_ext(a : BigInt, a2 : BigInt) -> BigInt raise @rt.CallError {
   let result = leanFn_Names_sumImpl(@rt.nat_in(a), @rt.nat_in(a2))
   @rt.to_big(result)
 }
@@ -416,78 +423,78 @@ pub fn guarded_loop(b : Bool) -> BigInt {
 }
 
 ///|
-pub fn proof_assert_(proof_let_ : BigInt) -> BigInt {
+pub fn proof_assert_(proof_let_ : BigInt) -> BigInt raise @rt.CallError {
   let result = leanFn_Names_proofAssert(@rt.nat_in(proof_let_))
   @rt.to_big(result)
 }
 
 ///|
-pub fn bump_repr(x : LeanRepr) -> LeanRepr {
+pub fn bump_repr(x : LeanRepr) -> LeanRepr raise @rt.CallError {
   let result = leanFn_Names_bumpRepr(encode_LeanRepr(x))
   decode_LeanRepr(result)
 }
 
 ///|
 /// Uses `evenExt 0`, which the compiler makes a constant.
-pub fn odd(n : BigInt) -> BigInt {
+pub fn odd(n : BigInt) -> BigInt raise @rt.CallError {
   let result = leanFn_Names_odd(@rt.nat_in(n))
   @rt.to_big(result)
 }
 
 ///|
-pub fn even(n : BigInt) -> BigInt {
+pub fn even(n : BigInt) -> BigInt raise @rt.CallError {
   let result = leanFn_Names_even(@rt.nat_in(n))
   @rt.to_big(result)
 }
 
 ///|
 /// Fine: a proof may leave Lean. The field `ghost` is left out.
-pub fn mk_tagged(n : BigInt) -> Tagged {
+pub fn mk_tagged(n : BigInt) -> Tagged raise @rt.CallError {
   let result = leanFn_Names_mkTagged(@rt.nat_in(n))
   decode_Tagged(result)
 }
 
 ///|
 /// Passes and returns proofs in variables of a scalar type.
-pub fn only_bit(n : BigInt) -> BigInt {
+pub fn only_bit(n : BigInt) -> BigInt raise @rt.CallError {
   let result = leanFn_Names_onlyBit(@rt.nat_in(n))
   @rt.to_big(result)
 }
 
 ///|
 /// Nothing is left of the structure, but it is still stored as a scalar.
-pub fn some_bits(n : BigInt) -> Array[OnlyBit] {
+pub fn some_bits(n : BigInt) -> Array[OnlyBit] raise @rt.CallError {
   let result = leanFn_Names_someBits(@rt.nat_in(n))
   @rt.list_out(result, x => decode_OnlyBit(@rt.unbox_u8(x)))
 }
 
 ///|
-pub fn mirror(a : BTree) -> BTree {
+pub fn mirror(a : BTree) -> BTree raise @rt.CallError {
   let result = leanFn_Names_mirror(encode_BTree(a))
   decode_BTree(result)
 }
 
 ///|
-pub fn clamp(x : BigInt) -> (Bounded10, Bounded20) {
+pub fn clamp(x : BigInt) -> (Bounded10, Bounded20) raise @rt.CallError {
   let result = leanFn_Names_clamp(@rt.nat_in(x))
   let p = result
   (decode_Bounded10(@rt.proj(p, 0)), decode_Bounded20(@rt.proj(p, 1)))
 }
 
 ///|
-pub fn positive(n : BigInt) -> CheckedBigInt {
+pub fn positive(n : BigInt) -> CheckedBigInt raise @rt.CallError {
   let result = leanFn_Names_positive(@rt.nat_in(n))
   decode_CheckedBigInt(result)
 }
 
 ///|
-pub fn fact(_n : BigInt) -> PLift {
+pub fn fact(_n : BigInt) -> PLift raise @rt.CallError {
   let result = leanFn_Names_fact(@rt.nat_in(_n))
   decode_PLift(result)
 }
 
 ///|
-pub fn advance(x : RunRed) -> RunRed {
+pub fn advance(x : RunRed) -> RunRed raise @rt.CallError {
   let result = leanFn_Names_advance(encode_RunRed(x))
   decode_RunRed(result)
 }
@@ -497,7 +504,7 @@ pub fn advance(x : RunRed) -> RunRed {
 /// 
 /// This function is overridden in both the kernel and the compiler to efficiently evaluate using the
 /// arbitrary-precision arithmetic library. The definition provided here is the logical model.
-pub fn add(a : BigInt, a2 : BigInt) -> BigInt {
+pub fn add(a : BigInt, a2 : BigInt) -> BigInt raise @rt.CallError {
   let result = @rt.lean_nat_add(@rt.nat_in(a), @rt.nat_in(a2))
   @rt.to_big(result)
 }

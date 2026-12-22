@@ -44,7 +44,7 @@ pub(all) enum Obj {
   Clo(
     mut rc~ : Int32,
     arity~ : Int32,
-    fun~ : (FixedArray[Obj]) -> Obj,
+    fun~ : (FixedArray[Obj]) -> Obj raise CallError,
     args~ : FixedArray[Obj],
   )
   /// A `ByteArray`: the first `size` bytes of `data`.
@@ -558,15 +558,23 @@ pub fn unbox_f64(o : Obj) -> Double {
 /// A closure of `arity` over the owned `args`. `fun` takes all arguments, owned.
 pub fn pap(
   arity : Int32,
-  fun : (FixedArray[Obj]) -> Obj,
+  fun : (FixedArray[Obj]) -> Obj raise CallError,
   args : FixedArray[Obj],
 ) -> Obj {
   Clo(rc=1, arity~, fun~, args~)
 }
 
 ///|
-/// `lean_apply_n`: consumes `f` and `args`.
+/// `lean_apply_n` in code without a limit for the depth, whose closures do not raise.
 pub fn apply(f : Obj, args : FixedArray[Obj]) -> Obj {
+  apply_limited(f, args) catch {
+    _ => abort("lean2mbt: unexpected error in a closure")
+  }
+}
+
+///|
+/// `lean_apply_n`: consumes `f` and `args`.
+pub fn apply_limited(f : Obj, args : FixedArray[Obj]) -> Obj raise CallError {
   let mut f = f
   let mut args = args
   while true {
@@ -665,7 +673,7 @@ pub fn[T] once(value : T) -> Once[T] {
 }
 
 ///|
-pub fn[T] Once::get(self : Once[T], init : () -> T) -> T {
+pub fn[T] Once::get(self : Once[T], init : () -> T raise?) -> T raise? {
   if !self.done {
     self.value = init()
     self.done = true

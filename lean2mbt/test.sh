@@ -15,9 +15,9 @@ seeds=${*:-1 2 3 12345}
 targets="native wasm-gc js wasm"
 fail() { echo "FAIL $1"; touch "$tmp/failed"; }
 
-cat generated/generated.mbt generated_names/generated.mbt > "$tmp/committed.mbt"
+cat generated/generated.mbt generated_names/generated.mbt generated_limited/generated.mbt > "$tmp/committed.mbt"
 ./examples.sh > "$tmp/build.txt" 2>&1 < /dev/null || { cat "$tmp/build.txt"; exit 1; }
-cat generated/generated.mbt generated_names/generated.mbt > "$tmp/current.mbt"
+cat generated/generated.mbt generated_names/generated.mbt generated_limited/generated.mbt > "$tmp/current.mbt"
 if cmp -s "$tmp/committed.mbt" "$tmp/current.mbt"; then echo "ok   generated code is up to date"
 else fail "generated code was out of date and has been rewritten"; fi
 
@@ -34,6 +34,41 @@ for t in $targets; do
     if [ $code != 0 ]; then fail "$t ended with status $code"; tail -5 "$tmp/err.$t"
     elif cmp -s "$tmp/want.txt" "$tmp/got.$t"; then echo "ok   $t: $(wc -l < "$tmp/got.$t" | tr -d ' ') lines equal native Lean"
     else fail "$t differs from native Lean"; diff "$tmp/want.txt" "$tmp/got.$t" | head -4 | cut -c1-300; tail -5 "$tmp/err.$t"; fi
+  ) &
+done
+wait
+# The same with a limited depth, as a module of its own, and with one seed.
+limited="$tmp/limited"; mkdir -p "$limited/check"
+printf 'name = "limited"\n\nversion = "0.1.0"\n' > "$limited/moon.mod"
+cat > "$limited/check/moon.pkg" <<'END'
+import {
+  "limited/generated",
+  "limited/lean2mbt_runtime" @runtime,
+}
+
+pkgtype(kind: "executable")
+END
+cat > "$limited/check/main.mbt" <<'END'
+fn main {
+  @runtime.on_panic.val = _ => ()
+  try {
+    for l in @generated.report(3, 23N) {
+      println(l)
+    }
+  } catch {
+    _ => println("error")
+  }
+}
+END
+(cd lean2mbt && LEAN_BACKTRACE=0 .lake/build/bin/oracle 3 > "$tmp/want3.txt" 2> /dev/null \
+  && LEAN_PATH=.lake/build/lib/lean .lake/build/bin/lean2mbt --limit-depth --out "$limited/generated" Examples Examples.report \
+  && cd "$limited" && moon build --target all --release) > "$tmp/build.txt" 2>&1 || { fail "limited depth"; tail -40 "$tmp/build.txt"; }
+for t in $targets; do
+  (
+    cd "$limited" || exit 1
+    if moon run check --target "$t" --release > "$tmp/limited.$t" 2> "$tmp/err.$t" && cmp -s "$tmp/want3.txt" "$tmp/limited.$t"; then
+      echo "ok   $t with a limited depth: $(wc -l < "$tmp/limited.$t" | tr -d ' ') lines equal native Lean"
+    else fail "$t with a limited depth"; diff "$tmp/want3.txt" "$tmp/limited.$t" | head -4 | cut -c1-300; tail -5 "$tmp/err.$t"; fi
   ) &
 done
 wait

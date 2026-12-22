@@ -2,7 +2,10 @@
 // Roots: Examples.insertionSort, Examples.sortWords, Examples.Tree.insertKey, Examples.Tree.find?, Examples.Tree.keys, Examples.fib, Examples.parity, Examples.Packet.bump, Examples.Expr.eval, Examples.countWords, Examples.toHex, Examples.ofHex, Examples.decodeText, Examples.encodeText, Examples.sumNumbers, Examples.middle32, Examples.addClamped, Examples.distance, Examples.average, Examples.libmTable, Examples.report, Examples.randoms, Examples.bench, Examples.benchTree
 
 ///|
-let leanRuntime : Unit = @rt.version_0_1_0
+let leanRuntime : Unit = @rt.version_0_2_0
+
+///|
+pub using @rt {type CallError}
 
 ///|
 #derive(Eq, Debug)
@@ -22,8 +25,8 @@ fn encode_Color(v : Color) -> Byte {
 ///|
 fn decode_Color(o : Byte) -> Color {
   match o.to_int() {
-    0 => Red
-    _ => Black
+    0 => Color::Red
+    _ => Color::Black
   }
 }
 
@@ -41,7 +44,7 @@ pub(all) enum Tree {
 }
 
 ///|
-fn encode_Tree(v : Tree) -> @rt.Obj {
+fn encode_Tree(v : Tree) -> @rt.Obj raise @rt.CallError {
   match v {
     Leaf => @rt.box(0)
     Node(color~, left~, key~, value~, right~) => {
@@ -64,9 +67,9 @@ fn encode_Tree(v : Tree) -> @rt.Obj {
 ///|
 fn decode_Tree(o : @rt.Obj) -> Tree {
   match @rt.tag(o) {
-    0 => Leaf
+    0 => Tree::Leaf
     _ =>
-      Node(
+      Tree::Node(
         color=decode_Color(@rt.sget_u8(o, 4, 0)),
         left=decode_Tree(@rt.proj(o, 0)),
         key=@rt.to_big(@rt.proj(o, 1)),
@@ -90,7 +93,7 @@ pub(all) struct Packet {
 }
 
 ///|
-fn encode_Packet(v : Packet) -> @rt.Obj {
+fn encode_Packet(v : Packet) -> @rt.Obj raise @rt.CallError {
   match v {
     { flag, size, name, hash, port, kind, word, mark, } => {
       let r = @rt.ctor(0, [@rt.string_in(name)], 28)
@@ -131,7 +134,7 @@ pub(all) enum Expr {
 }
 
 ///|
-fn encode_Expr(v : Expr) -> @rt.Obj {
+fn encode_Expr(v : Expr) -> @rt.Obj raise @rt.CallError {
   match v {
     Num(n~) => @rt.ctor(0, [@rt.norm(n)], 0)
     Var(name~) => @rt.ctor(1, [@rt.string_in(name)], 0)
@@ -144,11 +147,11 @@ fn encode_Expr(v : Expr) -> @rt.Obj {
 ///|
 fn decode_Expr(o : @rt.Obj) -> Expr {
   match @rt.tag(o) {
-    0 => Num(n=@rt.to_big(@rt.proj(o, 0)))
-    1 => Var(name=@rt.to_string(@rt.proj(o, 0)))
-    2 => Add(a=decode_Expr(@rt.proj(o, 0)), b=decode_Expr(@rt.proj(o, 1)))
-    3 => Mul(a=decode_Expr(@rt.proj(o, 0)), b=decode_Expr(@rt.proj(o, 1)))
-    _ => Div(a=decode_Expr(@rt.proj(o, 0)), b=decode_Expr(@rt.proj(o, 1)))
+    0 => Expr::Num(n=@rt.to_big(@rt.proj(o, 0)))
+    1 => Expr::Var(name=@rt.to_string(@rt.proj(o, 0)))
+    2 => Expr::Add(a=decode_Expr(@rt.proj(o, 0)), b=decode_Expr(@rt.proj(o, 1)))
+    3 => Expr::Mul(a=decode_Expr(@rt.proj(o, 0)), b=decode_Expr(@rt.proj(o, 1)))
+    _ => Expr::Div(a=decode_Expr(@rt.proj(o, 0)), b=decode_Expr(@rt.proj(o, 1)))
   }
 }
 
@@ -184,7 +187,7 @@ fn decode_Point(o : @rt.Obj) -> Point {
 
 ///|
 /// Sorts a list of numbers.
-pub fn insertion_sort(a : Array[BigInt]) -> Array[BigInt] {
+pub fn insertion_sort(a : Array[BigInt]) -> Array[BigInt] raise @rt.CallError {
   let result = leanFn_Examples_insertionSort(@rt.list_in(a, x => @rt.nat_in(x)))
   @rt.list_out(result, x => @rt.to_big(x))
 }
@@ -198,7 +201,11 @@ pub fn sort_words(xs : Array[UInt64]) -> Array[UInt64] {
 
 ///|
 /// Adds a key or replaces its value.
-pub fn insert_key(t : Tree, key : BigInt, value : String) -> Tree {
+pub fn insert_key(
+  t : Tree,
+  key : BigInt,
+  value : String,
+) -> Tree raise @rt.CallError {
   let result = leanFn_Examples_Tree_insertKey(
     encode_Tree(t),
     @rt.nat_in(key),
@@ -209,41 +216,44 @@ pub fn insert_key(t : Tree, key : BigInt, value : String) -> Tree {
 
 ///|
 /// The value of a key.
-pub fn find(t : Tree, k : BigInt) -> String? {
+pub fn find(t : Tree, k : BigInt) -> String? raise @rt.CallError {
   let result = leanFn_Examples_Tree_find_x3f(encode_Tree(t), @rt.nat_in(k))
   @rt.option_out(result, x => @rt.to_string(x))
 }
 
 ///|
 /// The keys, in order.
-pub fn keys(a : Tree) -> Array[BigInt] {
+pub fn keys(a : Tree) -> Array[BigInt] raise @rt.CallError {
   let result = leanFn_Examples_Tree_keys(encode_Tree(a))
   @rt.list_out(result, x => @rt.to_big(x))
 }
 
 ///|
-pub fn fib(n : BigInt) -> BigInt {
+pub fn fib(n : BigInt) -> BigInt raise @rt.CallError {
   let result = leanFn_Examples_fib(@rt.nat_in(n))
   @rt.to_big(result)
 }
 
 ///|
 /// Two functions that call each other.
-pub fn parity(n : BigInt) -> String {
+pub fn parity(n : BigInt) -> String raise @rt.CallError {
   let result = leanFn_Examples_parity(@rt.nat_in(n))
   @rt.to_string(result)
 }
 
 ///|
 /// Changes some fields and keeps the others.
-pub fn bump(p : Packet, by_ : UInt64) -> Packet {
+pub fn bump(p : Packet, by_ : UInt64) -> Packet raise @rt.CallError {
   let result = leanFn_Examples_Packet_bump(encode_Packet(p), by_)
   decode_Packet(result)
 }
 
 ///|
 /// The value of an expression, or what went wrong.
-pub fn eval(vars : Array[(String, BigInt)], a : Expr) -> Result[BigInt, String] {
+pub fn eval(
+  vars : Array[(String, BigInt)],
+  a : Expr,
+) -> Result[BigInt, String] raise @rt.CallError {
   let result = leanFn_Examples_Expr_eval(
     @rt.list_in(vars, x => {
       let p = x
@@ -256,7 +266,9 @@ pub fn eval(vars : Array[(String, BigInt)], a : Expr) -> Result[BigInt, String] 
 
 ///|
 /// Counts words with a hash map and lists them in order.
-pub fn count_words(words : Array[String]) -> Array[(String, BigInt)] {
+pub fn count_words(
+  words : Array[String],
+) -> Array[(String, BigInt)] raise @rt.CallError {
   let result = leanFn_Examples_countWords(
     @rt.list_in(words, x => @rt.string_in(x)),
   )
@@ -275,7 +287,7 @@ pub fn to_hex(b : Bytes) -> String {
 
 ///|
 /// The bytes that a hexadecimal string stands for.
-pub fn of_hex(s : String) -> Bytes? {
+pub fn of_hex(s : String) -> Bytes? raise @rt.CallError {
   let result = leanFn_Examples_ofHex(@rt.string_in(s))
   @rt.option_out(result, x => @rt.bytes_out(x))
 }
@@ -288,14 +300,14 @@ pub fn decode_text(b : Bytes) -> String? {
 }
 
 ///|
-pub fn encode_text(s : String) -> Bytes {
+pub fn encode_text(s : String) -> Bytes raise @rt.CallError {
   let result = leanFn_Examples_encodeText(@rt.string_in(s))
   @rt.bytes_out(result)
 }
 
 ///|
 /// Adds up numbers that are separated by commas.
-pub fn sum_numbers(s : String) -> Result[BigInt, String] {
+pub fn sum_numbers(s : String) -> Result[BigInt, String] raise @rt.CallError {
   let result = leanFn_Examples_sumNumbers(@rt.string_in(s))
   @rt.result_out(result, x => @rt.to_big(x), x => @rt.to_string(x))
 }
@@ -309,7 +321,7 @@ pub fn middle32(a : Int32, b : Int32) -> Int32 {
 
 ///|
 /// Adds two small numbers and stops at the ends of the range.
-pub fn add_clamped(a : Int32, b : Int32) -> Int32 {
+pub fn add_clamped(a : Int32, b : Int32) -> Int32 raise @rt.CallError {
   let result = leanFn_Examples_addClamped(@rt.i8_in(a), @rt.i8_in(b))
   @rt.i8_out(result)
 }
@@ -341,26 +353,29 @@ pub fn libm_table(r : Array[UInt64]) -> Array[(String, Array[UInt64])] {
 }
 
 ///|
-pub fn report(seed : UInt64, size : BigInt) -> Array[String] {
+pub fn report(
+  seed : UInt64,
+  size : BigInt,
+) -> Array[String] raise @rt.CallError {
   let result = leanFn_Examples_report(seed, @rt.nat_in(size))
   @rt.list_out(result, x => @rt.to_string(x))
 }
 
 ///|
-pub fn randoms(seed : UInt64, n : BigInt) -> Array[UInt64] {
+pub fn randoms(seed : UInt64, n : BigInt) -> Array[UInt64] raise @rt.CallError {
   let result = leanFn_Examples_randoms(seed, @rt.nat_in(n))
   @rt.array_out(result, x => @rt.unbox_u64(x))
 }
 
 ///|
 /// Work for timing: random numbers, an in-place sort, a hash map and a tree.
-pub fn bench(n : BigInt) -> UInt64 {
+pub fn bench(n : BigInt) -> UInt64 raise @rt.CallError {
   let result = leanFn_Examples_bench(@rt.nat_in(n))
   result
 }
 
 ///|
-pub fn bench_tree(n : BigInt) -> BigInt {
+pub fn bench_tree(n : BigInt) -> BigInt raise @rt.CallError {
   let result = leanFn_Examples_benchTree(@rt.nat_in(n))
   @rt.to_big(result)
 }

@@ -85,11 +85,7 @@ test "signed integers" {
   assert_eq(@generated.middle32(-7, -10), -9)
   assert_eq(@generated.add_clamped(-100, -100), -128)
   assert_eq(@generated.add_clamped(100, -28), 72)
-}
-
-///|
-test "panic an Int8 out of range is refused" {
-  ignore(@generated.add_clamped(128, 0))
+  assert_eq(@generated.add_clamped(-128, 127), -1)
 }
 
 ///|
@@ -130,6 +126,42 @@ test "fib" {
 }
 
 ///|
-test "panic a negative Nat is refused" {
-  ignore(@generated.fib(-1N))
+/// The message of the error that `f` raises.
+fn refusal(f : () -> Unit raise @generated.CallError) -> String {
+  try f() catch {
+    InvalidArgument(message) => message
+    TooDeep => "too deep"
+  } noraise {
+    _ => "accepted"
+  }
+}
+
+///|
+test "values that the Lean type does not have are refused" {
+  let surrogate = String::from_array([(0xd800).unsafe_to_char()])
+  let negative = "a Nat can not be negative"
+  let small = "an Int8 must be between -128 and 127"
+  let text = "not a Unicode scalar value"
+  assert_eq(refusal(() => ignore(@generated.fib(-1N))), negative)
+  assert_eq(
+    refusal(() => ignore(@generated.insertion_sort([1N, -1N]))),
+    negative,
+  )
+  assert_eq(refusal(() => ignore(@generated.add_clamped(128, 0))), small)
+  assert_eq(refusal(() => ignore(@generated.add_clamped(0, -129))), small)
+  assert_eq(refusal(() => ignore(@generated.encode_text(surrogate))), text)
+  // Inside of a type of the user, and of a list of pairs.
+  let bad : @generated.Tree = Node(
+    color=Red,
+    left=Leaf,
+    key=-1N,
+    value="",
+    right=Leaf,
+  )
+  assert_eq(refusal(() => ignore(@generated.find(bad, 1N))), negative)
+  assert_eq(
+    refusal(() => ignore(@generated.eval([(surrogate, 1N)], Num(n=1N)))),
+    text,
+  )
+  assert_eq(refusal(() => ignore(@generated.eval([], Num(n=-1N)))), "accepted")
 }

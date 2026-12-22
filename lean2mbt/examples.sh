@@ -19,5 +19,10 @@ for f in weigh middle rotate bump Sub.init Sub.main next arrayIn x l_x leanFn_sh
   clamp positive fact advance; do names="$names Names.$f"; done
 # shellcheck disable=SC2086
 LEAN_PATH=.lake/build/lib/lean .lake/build/bin/lean2mbt --runtime-package bobzhang/lean/lean2mbt/runtime --out generated_names Examples.Names $names Nat.add
+# With a limited depth.
+LEAN_PATH=.lake/build/lib/lean .lake/build/bin/lean2mbt --limit-depth --runtime-package bobzhang/lean/lean2mbt/runtime --out generated_limited Examples.Deep \
+  Deep.wideSum Deep.composed Deep.towerSum Deep.roseValue Deep.roseTower Deep.countdownFrom Deep.ping \
+  Deep.addUp Deep.usesConstant Deep.looped Deep.deepReport \
+  Examples.insertionSort Examples.parity Examples.Expr.eval Examples.Tree.insertKey Examples.Tree.keys
 cd ..
-moon fmt lean2mbt/generated lean2mbt/generated_names
+moon fmt lean2mbt/generated lean2mbt/generated_names lean2mbt/generated_limited

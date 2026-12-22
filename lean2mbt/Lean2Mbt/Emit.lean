@@ -137,6 +137,13 @@ structure Collected where
   missing : Array String := #[]
   /-- Constants that are evaluated when they are first used. -/
   lazy : Std.HashSet Name := {}
+  /-- Whether the depth of the recursion is limited (`--limit-depth`). If not, the next two are
+  empty. -/
+  limited : Bool := false
+  /-- The functions that can be part of a recursion, with the stack that one call needs. -/
+  weights : Std.HashMap Name Nat := {}
+  /-- The functions that can raise an error, because they are or call one of these. -/
+  raises : Std.HashSet Name := {}
 
 /-- Whether `f` works on native Lean's representation of big numbers, which are byte arrays
 there. In the runtime they are not, so `f` would misread them. -/
@@ -211,6 +218,80 @@ def findLazy (c : Collected) : Collected := Id.run do
       if d matches .fdecl .. && d.params.isEmpty && (group.length > 1 || isExtracted d) then
         lazy := lazy.insert f
   return { c with lazy }
+
+/-! ## Limited depth
+
+Every function that can be part of a recursion adds its weight to a counter, which the runtime
+compares with a limit. The other functions need no counter: without a recursion there are only as
+many of them on the stack as the program has. -/
+
+def isSelfTailCall (self : Name) : FnBody → Bool
+  | .vdecl x _ (.fap f ..) (.ret (.var y)) => x == y && f == self
+  | _ => false
+
+/-- The functions that a body calls, the ones it makes closures of, and whether it calls a
+closure. A self tail call does not count, because it becomes a loop. -/
+structure Uses where
+  calls : Array Name := #[]
+  closures : Array Name := #[]
+  applies : Bool := false
+  /-- The number of variables. -/
+  size : Nat := 0
+
+partial def uses (self : Name) (b : FnBody) (u : Uses := {}) : Uses :=
+  if isSelfTailCall self b then { u with size := u.size + 1 } else
+  match b with
+  | .vdecl _ _ e k =>
+    let u := { u with size := u.size + 1 }
+    uses self k <| match e with
+      | .fap c .. => { u with calls := u.calls.push c }
+      | .pap c .. => { u with closures := u.closures.push c }
+      | .ap .. => { u with applies := true }
+      | _ => u
+  | .jdecl _ ps v k => uses self k (uses self v { u with size := u.size + ps.size })
+  | .case _ _ _ alts => alts.foldl (fun u a => uses self a.body u) u
+  | .ret _ | .jmp .. | .unreachable => u
+  | b => uses self b.body u
+
+/-- Prepares `c` for a limited depth. -/
+def limitDepth (c : Collected) : Collected := Id.run do
+  let mut us : Std.HashMap Name Uses := {}
+  let mut closures : Std.HashSet Name := {}
+  for d in c.order do
+    let .fdecl (body := b) .. := d | continue
+    let u := uses d.name b { size := d.params.size }
+    us := us.insert d.name u
+    closures := closures.insertMany u.closures
+  for (f, impl) in c.impls do us := us.insert f { calls := #[impl] }
+  -- Any closure may be the one that is called.
+  let anyClosure := `_closure
+  let successors (f : Name) : List Name :=
+    if f == anyClosure then closures.toList
+    else match us[f]? with
+      | some u => (if u.applies then u.calls.push anyClosure else u.calls).toList
+      | none => []
+  let mut weights : Std.HashMap Name Nat := {}
+  for group in SCC.scc (anyClosure :: c.order.toList.map (·.name)) successors do
+    for f in group do
+      if group.length > 1 || (successors f).contains f then
+        if let some u := us[f]? then
+          -- The constants are measured: what a call needs besides its variables, and what the
+          -- runtime needs to call a closure.
+          weights := weights.insert f (u.size + 10 + if closures.contains f then 40 else 0)
+  -- Errors go from the callee to the caller, until nothing changes.
+  let mut raises : Std.HashSet Name := .ofList (weights.toList.map (·.1))
+  let mut changed := true
+  while changed do
+    changed := false
+    for (f, u) in us do
+      if !raises.contains f && (u.applies || u.calls.any raises.contains) then
+        raises := raises.insert f
+        changed := true
+  -- A constant that can fail must not be evaluated before `main` starts.
+  let mut lazy := c.lazy
+  for d in c.order do
+    if d.params.isEmpty && raises.contains d.name then lazy := lazy.insert d.name
+  return { c with limited := true, weights, raises, lazy }
 
 /-! ## Function bodies -/
 
@@ -287,7 +368,7 @@ def emitExpr (ty : IRType) : IR.Expr → EmitM String
     let d ← getDecl f
     let args := (Array.range d.params.size).map fun i => s!"a[{i}]"
     return s!"@rt.pap({d.params.size}, a => {← call f args}, [{commas (ys.map argStr)}])"
-  | .ap x ys => return s!"@rt.apply({varName x}, [{commas (ys.map argStr)}])"
+  | .ap x ys => return s!"@rt.{if (← read).c.limited then "apply_limited" else "apply"}({varName x}, [{commas (ys.map argStr)}])"
   | .box t x => return s!"@rt.box_{← suffix t}({varName x})"
   | .unbox x => return s!"@rt.unbox_{← suffix ty}({varName x})"
   | .lit (.num n) => natLit n ty
@@ -310,10 +391,6 @@ def assign (ps : Array Param) (ys : Array Arg) : EmitM Unit := do
     for (p, _) in moves do line s!"{varName p.x} = new_{p.x.idx}"
   else
     for (p, y) in moves do line s!"{varName p.x} = {← typedArg p.ty y}"
-
-def isSelfTailCall (self : Name) : FnBody → Bool
-  | .vdecl x _ (.fap f ..) (.ret (.var y)) => x == y && f == self
-  | _ => false
 
 partial def hasSelfTailCall (self : Name) (b : FnBody) : Bool :=
   isSelfTailCall self b || match b with
@@ -374,7 +451,10 @@ partial def emitBody (b : FnBody) : EmitM Unit := do
           let .ctor i b := a | throw "default alternative before the last one"
           block s!"{i.cidx} =>" (emitBody b)
         block "_ =>" (emitBody last.body)
-  | .ret y => line s!"return {← typedArg (← read).resultType y}"
+  | .ret y =>
+    let { c, self, resultType, .. } ← read
+    if let some w := c.weights[self]? then line s!"@rt.leave({w})"
+    line s!"return {← typedArg resultType y}"
   | .jmp j ys =>
     let some ps := (← read).jps[j]? | throw s!"unknown join point {j.idx}"
     assign ps ys
@@ -385,6 +465,7 @@ def emitDecl (c : Collected) (d : Decl) : Except String (Array String) := do
   let .fdecl f ps ty body _ := d | return #[]
   let ps' := ps.filter (!·.ty.isVoid)
   let act : EmitM Unit := do
+    if let some w := c.weights[f]? then line s!"@rt.enter({w})"
     if hasSelfTailCall f body then
       for p in ps' do line s!"let mut {varName p.x} = {varName p.x}"
       block "entry~: while true" (emitBody body)
@@ -394,6 +475,7 @@ def emitDecl (c : Collected) (d : Decl) : Except String (Array String) := do
   let annotate (e : String) := s!"{f}: {e}"
   let ((), out) ← (act.run { c, self := f, params := ps, resultType := ty }).run {} |>.mapError annotate
   let ret ← (typeName ty).mapError annotate
+  let raise := if c.raises.contains f then " raise @rt.CallError" else ""
   let params ← ps'.mapM fun p => return s!"{varName p.x} : {← (typeName p.ty).mapError annotate}"
   let doc := #["///|", s!"// {oneLine f}"]
   if ps.isEmpty then
@@ -402,10 +484,10 @@ def emitDecl (c : Collected) (d : Decl) : Except String (Array String) := do
     let value ← if c.lazy.contains f then
         let placeholder ← (defaultValue ty).mapError annotate
         pure #[s!"let {cellName f} : @rt.Once[{ret}] = @rt.once({placeholder})", "", "///|",
-          s!"fn {fnName f}() -> {ret} \{", s!"  {cellName f}.get(() => {value})", "}"]
+          s!"fn {fnName f}() -> {ret}{raise} \{", s!"  {cellName f}.get(() => {value})", "}"]
       else pure #[s!"let {fnName f} : {ret} = {value}"]
-    return doc ++ value ++ #["", "///|", s!"fn {init}() -> {ret} \{"]
+    return doc ++ value ++ #["", "///|", s!"fn {init}() -> {ret}{raise} \{"]
       ++ out.lines ++ #["}", ""]
-  return doc ++ #[s!"fn {fnName f}({commas params}) -> {ret} \{"] ++ out.lines ++ #["}", ""]
+  return doc ++ #[s!"fn {fnName f}({commas params}) -> {ret}{raise} \{"] ++ out.lines ++ #["}", ""]
 
 end Lean2Mbt
