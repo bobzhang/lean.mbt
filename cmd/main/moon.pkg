@@ -1,0 +1,22 @@
+import {
+  "bobzhang/lean/kernel",
+  "bobzhang/lean/export",
+  "moonbitlang/core/env",
+  "moonbitlang/core/cmp",
+}
+
+#cfg(any(target="native", target="wasm", target="js"))
+import {
+  "moonbitlang/x/fs",
+}
+
+pkgtype(kind: "executable")
+
+options(
+  targets: {
+    "read_stream.mbt": [ "native", "wasm", "js" ],
+    "read_wasm_gc.mbt": [ "wasm-gc" ],
+  },
+)
+
+warnings = "-missing_pattern_arguments"

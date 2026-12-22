@@ -1,0 +1,49 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/lean/export"
+
+import {
+  "bobzhang/lean/kernel",
+}
+
+// Values
+pub fn parse_export(StringView) -> ExportedEnv raise ExportError
+
+pub fn replay(ExportedEnv, env? : @kernel.Environment, on_added? : (@kernel.Name) -> Unit) -> @kernel.Environment raise ReplayError
+
+// Errors
+pub suberror ExportError {
+  ParseError(Int32, String)
+}
+pub impl Show for ExportError
+
+pub suberror ReplayError {
+  ReplayError(String)
+}
+pub impl Show for ReplayError
+
+// Types and methods
+pub struct ExportedEnv {
+  constants : Map[@kernel.Name, @kernel.ConstantInfo]
+  order : Array[@kernel.Name]
+  format_version : String?
+}
+
+pub struct Parser {
+  names : Array[@kernel.Name]
+  levels : Array[@kernel.Level]
+  exprs : Array[@kernel.Expr]
+  constants : Map[@kernel.Name, @kernel.ConstantInfo]
+  order : Array[@kernel.Name]
+  mut format_version : String?
+  mut line_no : Int32
+  carry : Array[Byte]
+}
+pub fn Parser::end_input(Self) -> Unit raise ExportError
+pub fn Parser::feed_chunk(Self, ArrayView[Byte]) -> Unit raise ExportError
+pub fn Parser::feed_line(Self, StringView) -> Unit raise ExportError
+pub fn Parser::finish(Self) -> ExportedEnv
+pub fn Parser::new() -> Self
+
+// Type aliases
+
+// Traits

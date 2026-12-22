@@ -1,0 +1,12 @@
+import {
+  "bobzhang/lean/kernel",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/core/encoding/utf8",
+}
+
+import {
+  "moonbitlang/core/cmp",
+} for "test"
+
+warnings = "-missing_pattern_arguments"

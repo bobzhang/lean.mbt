@@ -1,0 +1,9 @@
+import {
+  "moonbitlang/core/sorted_map",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/immut/hashmap" @phashmap,
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/cmp",
+}
+
+warnings = "-missing_pattern_arguments"

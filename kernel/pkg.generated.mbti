@@ -1,0 +1,460 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/lean/kernel"
+
+import {
+  "moonbitlang/core/bigint",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/immut/hashmap",
+  "moonbitlang/core/ref",
+  "moonbitlang/core/set",
+}
+
+// Values
+pub let anonymous : Name
+
+pub let expr_prop : Expr
+
+pub let level_one : Level
+
+pub let level_zero : Level
+
+pub fn lex_compare(String, String) -> Int32
+
+pub fn mix_hash(Int32, Int32) -> Int32
+
+pub let nat_max_size : @ref.Ref[Int32]
+
+// Errors
+pub(all) suberror KernelError {
+  UnknownConstant(Name)
+  AlreadyDeclared(Name)
+  DefinitionTypeMismatch(Name, Expr, Expr)
+  DeclHasMVars(Name, Expr)
+  DeclHasFVars(Name, Expr)
+  TheoremTypeNotProp(Name, Expr)
+  FunctionExpected(Expr)
+  TypeExpected(Expr)
+  AppTypeMismatch(Expr, Expr, Expr)
+  DefTypeMismatch(Name, Expr, Expr)
+  InvalidProj(Expr)
+  Other(String)
+}
+pub impl Show for KernelError
+
+// Types and methods
+pub(all) struct AxiomVal {
+  cv : ConstantVal
+  is_unsafe : Bool
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum BinderInfo {
+  Default
+  Implicit
+  StrictImplicit
+  InstImplicit
+}
+pub fn BinderInfo::is_explicit(Self) -> Bool
+
+pub(all) enum ConstantInfo {
+  AxiomInfo(AxiomVal)
+  DefnInfo(DefinitionVal)
+  ThmInfo(TheoremVal)
+  OpaqueInfo(OpaqueVal)
+  QuotInfo(QuotVal)
+  InductInfo(InductiveVal)
+  CtorInfo(ConstructorVal)
+  RecInfo(RecursorVal)
+}
+pub fn ConstantInfo::cv(Self) -> ConstantVal
+pub fn ConstantInfo::has_value(Self) -> Bool
+pub fn ConstantInfo::hints(Self) -> ReducibilityHints
+pub fn ConstantInfo::instantiate_type_lparams(Self, Array[Level]) -> Expr
+pub fn ConstantInfo::instantiate_value_lparams(Self, Array[Level]) -> Expr
+pub fn ConstantInfo::is_unsafe(Self) -> Bool
+pub fn ConstantInfo::lparams(Self) -> Array[Name]
+pub fn ConstantInfo::name(Self) -> Name
+pub fn ConstantInfo::type_(Self) -> Expr
+pub fn ConstantInfo::value(Self) -> Expr?
+
+pub(all) struct ConstantVal {
+  name : Name
+  lparams : Array[Name]
+  type_ : Expr
+}
+
+pub(all) struct Constructor {
+  name : Name
+  type_ : Expr
+}
+
+pub(all) struct ConstructorVal {
+  cv : ConstantVal
+  induct : Name
+  cidx : Int32
+  num_params : Int32
+  num_fields : Int32
+  is_unsafe : Bool
+}
+
+#derive(Eq)
+pub(all) enum DataValue {
+  OfString(String)
+  OfBool(Bool)
+  OfName(Name)
+  OfNat(@bigint.BigInt)
+  OfInt(@bigint.BigInt)
+  OfSyntax(String)
+}
+
+pub(all) enum Declaration {
+  AxiomDecl(AxiomVal)
+  DefnDecl(DefinitionVal)
+  ThmDecl(TheoremVal)
+  OpaqueDecl(OpaqueVal)
+  QuotDecl
+  MutualDefnDecl(Array[DefinitionVal])
+  InductDecl(Array[Name], Int32, Array[InductiveType], Bool)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DefinitionSafety {
+  Unsafe
+  Safe
+  Partial
+}
+
+pub(all) struct DefinitionVal {
+  cv : ConstantVal
+  value : Expr
+  hints : ReducibilityHints
+  safety : DefinitionSafety
+  all : Array[Name]
+}
+pub fn DefinitionVal::new(Name, Array[Name], Expr, Expr, hints? : ReducibilityHints, safety? : DefinitionSafety) -> Self
+
+pub struct Environment {
+  constants : @hashmap.HashMap[Name, ConstantInfo]
+  quot_initialized : Bool
+}
+pub fn Environment::add(Self, Declaration, check? : Bool) -> Self raise KernelError
+pub fn Environment::add_core(Self, ConstantInfo) -> Self
+pub fn Environment::add_inductive(Self, Array[Name], Int32, Array[InductiveType], Bool) -> Self raise KernelError
+pub fn Environment::add_quot(Self) -> Self raise KernelError
+pub fn Environment::contains(Self, Name) -> Bool
+pub fn Environment::find(Self, Name) -> ConstantInfo?
+pub fn Environment::get(Self, Name) -> ConstantInfo raise KernelError
+pub fn Environment::has_eta(Self, Name) -> Bool
+pub fn Environment::is_constructor(Self, Name) -> Bool
+pub fn Environment::is_constructor_app(Self, Expr) -> Name?
+pub fn Environment::length(Self) -> Int32
+pub fn Environment::new() -> Self
+
+pub enum Expr {
+  BVar(id~ : Int64, h~ : Int32, lbr~ : Int32, depth~ : Int32, flags~ : Int32, Int32)
+  FVar(id~ : Int64, h~ : Int32, lbr~ : Int32, depth~ : Int32, flags~ : Int32, Name)
+  MVar(id~ : Int64, h~ : Int32, lbr~ : Int32, depth~ : Int32, flags~ : Int32, Name)
+  Sort(id~ : Int64, h~ : Int32, lbr~ : Int32, depth~ : Int32, flags~ : Int32, Level)
+  Const(id~ : Int64, h~ : Int32, lbr~ : Int32, depth~ : Int32, flags~ : Int32, Name, Array[Level])
+  App(id~ : Int64, h~ : Int32, lbr~ : Int32, depth~ : Int32, flags~ : Int32, Expr, Expr)
+  Lam(id~ : Int64, h~ : Int32, lbr~ : Int32, depth~ : Int32, flags~ : Int32, Name, Expr, Expr, BinderInfo)
+  Pi(id~ : Int64, h~ : Int32, lbr~ : Int32, depth~ : Int32, flags~ : Int32, Name, Expr, Expr, BinderInfo)
+  Let(id~ : Int64, h~ : Int32, lbr~ : Int32, depth~ : Int32, flags~ : Int32, Name, Expr, Expr, Expr, Bool)
+  Lit(id~ : Int64, h~ : Int32, lbr~ : Int32, depth~ : Int32, flags~ : Int32, Literal)
+  MData(id~ : Int64, h~ : Int32, lbr~ : Int32, depth~ : Int32, flags~ : Int32, MData, Expr)
+  Proj(id~ : Int64, h~ : Int32, lbr~ : Int32, depth~ : Int32, flags~ : Int32, Name, Int32, Expr)
+}
+pub fn Expr::abstract_(Self, ArrayView[Self]) -> Self
+pub fn Expr::app(Self, Self) -> Self
+pub fn Expr::apply_beta(Self, ArrayView[Self], preserve_data? : Bool, zeta? : Bool) -> Self
+pub fn Expr::arrow(Self, Self) -> Self
+pub fn Expr::bvar(Int32) -> Self
+pub fn Expr::cheap_beta_reduce(Self) -> Self
+pub fn Expr::const_(Name, Array[Level]) -> Self
+pub fn Expr::consume_type_annotations(Self) -> Self
+pub fn Expr::depth(Self) -> Int32
+pub fn Expr::find(Self, (Self, Int32) -> Bool) -> Self?
+pub fn Expr::flags(Self) -> Int32
+pub fn Expr::for_each(Self, (Self, Int32) -> Bool) -> Unit
+pub fn Expr::fvar(Name) -> Self
+pub fn Expr::get_app_args(Self) -> (Self, Array[Self])
+pub fn Expr::get_app_fn(Self) -> Self
+pub fn Expr::get_app_num_args(Self) -> Int32
+pub fn Expr::get_app_rev_args(Self) -> (Self, Array[Self])
+pub fn Expr::h(Self) -> Int32
+pub fn Expr::has_expr_mvar(Self) -> Bool
+pub fn Expr::has_fvar(Self) -> Bool
+pub fn Expr::has_level_mvar(Self) -> Bool
+pub fn Expr::has_level_param(Self) -> Bool
+pub fn Expr::has_loose_bvar(Self, Int32) -> Bool
+pub fn Expr::has_loose_bvars(Self) -> Bool
+pub fn Expr::has_mvar(Self) -> Bool
+pub fn Expr::head_beta(Self) -> Self
+pub fn Expr::id(Self) -> Int64
+pub fn Expr::infer_implicit(Self, Int32, Bool) -> Self
+pub fn Expr::instantiate(Self, ArrayView[Self]) -> Self
+pub fn Expr::instantiate1(Self, Self) -> Self
+pub fn Expr::instantiate_lparams(Self, ArrayView[Name], ArrayView[Level]) -> Self
+pub fn Expr::instantiate_range(Self, Int32, ArrayView[Self]) -> Self
+pub fn Expr::instantiate_rev(Self, ArrayView[Self]) -> Self
+pub fn Expr::is_const_of(Self, Name) -> Bool
+pub fn Expr::is_equal(Self, Self, compare_binders? : Bool) -> Bool
+pub fn Expr::lam(Name, Self, Self, bi? : BinderInfo) -> Self
+pub fn Expr::lbr(Self) -> Int32
+pub fn Expr::let_(Name, Self, Self, Self, nondep? : Bool) -> Self
+pub fn Expr::lift_loose_bvars(Self, Int32, Int32) -> Self
+pub fn Expr::lit(Literal) -> Self
+pub fn Expr::lower_loose_bvars(Self, Int32, Int32) -> Self
+pub fn Expr::mdata(MData, Self) -> Self
+pub fn Expr::mk_app(Self, ArrayView[Self]) -> Self
+pub fn Expr::mk_rev_app(Self, ArrayView[Self]) -> Self
+pub fn Expr::mvar(Name) -> Self
+pub fn Expr::nat_lit(@bigint.BigInt) -> Self
+pub fn Expr::pi(Name, Self, Self, bi? : BinderInfo) -> Self
+pub fn Expr::proj(Name, Int32, Self) -> Self
+pub fn Expr::replace(Self, (Self, Int32) -> Self?, skip? : (Self, Int32) -> Bool) -> Self
+pub fn Expr::sort(Level) -> Self
+pub fn Expr::str_lit(String) -> Self
+pub fn Expr::update_app(Self, Self, Self) -> Self
+pub fn Expr::update_binding(Self, Self, Self) -> Self
+pub fn Expr::update_const(Self, Array[Level]) -> Self
+pub fn Expr::update_let(Self, Self, Self, Self) -> Self
+pub fn Expr::update_mdata(Self, Self) -> Self
+pub fn Expr::update_proj(Self, Self) -> Self
+pub fn Expr::update_sort(Self, Level) -> Self
+pub impl Eq for Expr
+pub impl Hash for Expr
+pub impl Show for Expr
+pub impl @debug.Debug for Expr
+
+pub(all) struct InductiveType {
+  name : Name
+  type_ : Expr
+  ctors : Array[Constructor]
+  is_impredicative : Bool
+  is_k : Bool
+  has_projections : Bool
+  has_eta : Bool
+  has_large_elim : Bool
+}
+pub fn InductiveType::new(Name, Expr, Array[Constructor], is_impredicative? : Bool, is_k? : Bool, has_projections? : Bool, has_eta? : Bool, has_large_elim? : Bool) -> Self
+
+pub(all) struct InductiveVal {
+  cv : ConstantVal
+  num_params : Int32
+  num_indices : Int32
+  all : Array[Name]
+  ctors : Array[Name]
+  num_nested : Int32
+  is_rec : Bool
+  is_unsafe : Bool
+  is_impredicative : Bool
+  is_k : Bool
+  has_projections : Bool
+  has_eta : Bool
+  has_large_elim : Bool
+}
+
+pub struct Level {
+  node : LevelNode
+  h : Int32
+  depth : Int32
+  has_mvar : Bool
+  has_param : Bool
+}
+pub fn Level::add_offset(Self, Int32) -> Self
+pub fn Level::for_each(Self, (Self) -> Bool) -> Unit
+pub fn Level::get_level_offset(Self) -> Self
+pub fn Level::get_offset(Self) -> Int32
+pub fn Level::get_undef_param(Self, ArrayView[Name]) -> Name?
+pub fn Level::imax(Self, Self) -> Self
+pub fn Level::imax_core(Self, Self) -> Self
+pub fn Level::instantiate(Self, ArrayView[Name], ArrayView[Self]) -> Self
+pub fn Level::is_equivalent(Self, Self) -> Bool
+pub fn Level::is_explicit(Self) -> Bool
+pub fn Level::is_geq(Self, Self) -> Bool
+pub fn Level::is_imax(Self) -> Bool
+pub fn Level::is_lt(Self, Self, Bool) -> Bool
+pub fn Level::is_max(Self) -> Bool
+pub fn Level::is_mvar(Self) -> Bool
+pub fn Level::is_not_zero(Self) -> Bool
+pub fn Level::is_param(Self) -> Bool
+pub fn Level::is_succ(Self) -> Bool
+pub fn Level::is_zero(Self) -> Bool
+pub fn Level::max(Self, Self) -> Self
+pub fn Level::max_core(Self, Self) -> Self
+pub fn Level::mvar(Name) -> Self
+pub fn Level::norm_lt(Self, Self) -> Bool
+pub fn Level::normalize(Self) -> Self
+pub fn Level::normalizes_to_zero(Self) -> Bool
+pub fn Level::of_int(Int32) -> Self
+pub fn Level::param(Name) -> Self
+pub fn Level::replace(Self, (Self) -> Self?) -> Self
+pub fn Level::succ(Self) -> Self
+pub fn Level::to_offset(Self) -> (Self, Int32)
+pub impl Eq for Level
+pub impl Hash for Level
+pub impl Show for Level
+pub impl @debug.Debug for Level
+
+pub(all) enum LevelNode {
+  Zero
+  Succ(Level)
+  Max(Level, Level)
+  IMax(Level, Level)
+  Param(Name)
+  MVar(Name)
+}
+
+#derive(Eq, Hash)
+pub(all) enum Literal {
+  NatVal(@bigint.BigInt)
+  StrVal(String)
+  ByteArrayVal(Bytes)
+}
+pub fn Literal::type_(Self) -> Expr
+
+pub struct LocalCtx {
+  decls : Map[Name, LocalDecl]
+  mut next_index : Int32
+}
+pub fn LocalCtx::find(Self, Expr) -> LocalDecl?
+pub fn LocalCtx::mk_lambda(Self, ArrayView[Expr], Expr, remove_dead_let? : Bool) -> Expr
+pub fn LocalCtx::mk_let_decl(Self, Name, Name, Expr, Expr, nondep? : Bool) -> Expr
+pub fn LocalCtx::mk_local_decl(Self, Name, Name, Expr, bi? : BinderInfo) -> Expr
+pub fn LocalCtx::mk_pi(Self, ArrayView[Expr], Expr, remove_dead_let? : Bool) -> Expr
+pub fn LocalCtx::new() -> Self
+
+pub struct LocalDecl {
+  index : Int32
+  name : Name
+  user_name : Name
+  type_ : Expr
+  value : Expr?
+  nondep : Bool
+  bi : BinderInfo
+}
+pub fn LocalDecl::get_value(Self, allow_nondep? : Bool) -> Expr?
+
+#derive(Eq)
+pub(all) struct MData {
+  entries : Array[(Name, DataValue)]
+}
+
+pub struct Name {
+  node : NameNode
+  h : Int32
+}
+pub fn Name::append(Self, Self) -> Self
+pub fn Name::append_after(Self, String) -> Self
+pub fn Name::append_index_after(Self, Int32) -> Self
+pub fn Name::cmp(Self, Self) -> Int32
+pub fn Name::from_string(String) -> Self
+pub fn Name::get_prefix(Self) -> Self
+pub fn Name::is_anonymous(Self) -> Bool
+pub fn Name::is_prefix_of(Self, Self) -> Bool
+pub fn Name::num(Self, UInt64) -> Self
+pub fn Name::replace_prefix(Self, Self, Self) -> Self
+pub fn Name::str(Self, String) -> Self
+pub impl Compare for Name
+pub impl Eq for Name
+pub impl Hash for Name
+pub impl Show for Name
+pub impl @debug.Debug for Name
+
+pub struct NameGenerator {
+  prefix : Name
+  mut next : UInt64
+}
+pub fn NameGenerator::fresh(Self) -> Name
+pub fn NameGenerator::new(Name) -> Self
+
+pub(all) enum NameNode {
+  Anonymous
+  Str(Name, String)
+  Num(Name, UInt64)
+}
+
+pub(all) struct OpaqueVal {
+  cv : ConstantVal
+  value : Expr
+  is_unsafe : Bool
+  all : Array[Name]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum QuotKind {
+  Type
+  Ctor
+  Lift
+  Ind
+}
+
+pub(all) struct QuotVal {
+  cv : ConstantVal
+  kind : QuotKind
+}
+
+pub(all) struct RecursorRule {
+  ctor : Name
+  nfields : Int32
+  rhs : Expr
+}
+
+pub(all) struct RecursorVal {
+  cv : ConstantVal
+  all : Array[Name]
+  num_params : Int32
+  num_indices : Int32
+  num_motives : Int32
+  num_minors : Int32
+  rules : Array[RecursorRule]
+  k : Bool
+  is_unsafe : Bool
+}
+pub fn RecursorVal::major_idx(Self) -> Int32
+pub fn RecursorVal::major_induct(Self) -> Name
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ReducibilityHints {
+  Opaque
+  Abbrev
+  Regular(Int32)
+}
+pub fn ReducibilityHints::compare_hints(Self, Self) -> Int32
+
+pub(all) struct TheoremVal {
+  cv : ConstantVal
+  value : Expr
+  all : Array[Name]
+}
+
+pub struct TypeChecker {
+  env : Environment
+  lctx : LocalCtx
+  ngen : NameGenerator
+  safety : DefinitionSafety
+  mut lparams : Array[Name]?
+  mut eager_reduce : Bool
+  infer_cache_check : Map[Expr, Expr]
+  infer_cache_infer : Map[Expr, Expr]
+  whnf_core_cache : Map[Expr, Expr]
+  whnf_cache : Map[Expr, Expr]
+  eqv_success : @set.Set[(Expr, Expr)]
+  eqv_failure : @set.Set[(Expr, Expr)]
+  unfold_cache : Map[Expr, Expr]
+  unit_like_cache : Map[Expr, Bool]
+}
+pub fn TypeChecker::check(Self, Expr, Array[Name]) -> Expr raise KernelError
+pub fn TypeChecker::ensure_sort(Self, Expr, s? : Expr) -> Expr raise KernelError
+pub fn TypeChecker::infer(Self, Expr) -> Expr raise KernelError
+pub fn TypeChecker::is_def_eq(Self, Expr, Expr) -> Bool raise KernelError
+pub fn TypeChecker::is_prop(Self, Expr) -> Bool raise KernelError
+pub fn TypeChecker::new(Environment, lctx? : LocalCtx, safety? : DefinitionSafety) -> Self
+pub fn TypeChecker::unfold_definition(Self, Expr) -> Expr?
+pub fn TypeChecker::whnf(Self, Expr) -> Expr raise KernelError
+pub fn TypeChecker::whnf_core(Self, Expr, cheap_rec? : Bool, cheap_proj? : Bool) -> Expr raise KernelError
+
+// Type aliases
+
+// Traits
