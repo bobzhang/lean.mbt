@@ -29,7 +29,7 @@ Your Lean project has to use exactly the Lean version in [`lean-toolchain`](lean
 [[require]]
 name = "lean2mbt"
 git = "https://github.com/bobzhang/lean.mbt"
-rev = "v0.2.0"
+rev = "v0.2.1"
 subDir = "lean2mbt"
 ```
 
