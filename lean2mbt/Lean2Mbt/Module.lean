@@ -6,7 +6,8 @@ open Lean Meta Lean.IR
 
 namespace Lean2Mbt
 
-/-- The primitives of the runtime: the names of its public functions that start with `lean_`. -/
+/-- The primitives of the runtime: the C names of its public functions that start with `lean_`,
+and of those that start with `c_`, which stand for functions of the C library. -/
 def readPrimitives (dir : System.FilePath) : IO (Std.HashSet String) := do
   let mut r := {}
   for f in ← dir.readDir do
@@ -14,6 +15,8 @@ def readPrimitives (dir : System.FilePath) : IO (Std.HashSet String) := do
       for l in (← IO.FS.readFile f.path).splitOn "\n" do
         if l.startsWith "pub fn lean_" then
           r := r.insert (((l.drop 7).toString.splitOn "(").head!)
+        if l.startsWith "pub fn c_" then
+          r := r.insert (((l.drop 9).toString.splitOn "(").head!)
   if r.isEmpty then throw <| IO.userError s!"no runtime found in {dir}"
   return r
 

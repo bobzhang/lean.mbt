@@ -58,6 +58,7 @@ refuse "takes a type" Refused.polymorphic &
 refuse "is polymorphic" Refused.universe_polymorphic &
 refuse "no compiled code" Refused.noCode &
 refuse "the runtime has no lean_get_stdout" Refused.usesIO &
+refuse "how native Lean represents big numbers" Refused.usesNativeNumbers &
 refuse "Float32 is not supported" Refused.usesFloat32 &
 refuse "no MoonBit counterpart" Refused.usesMap &
 wait

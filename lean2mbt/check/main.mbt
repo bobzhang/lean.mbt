@@ -22,7 +22,7 @@ fn main {
   @runtime.on_panic.val = _ => ()
   // The program name comes first, and on js the path of the script too.
   let args = @env.args().filter(a => {
-    a == "bench" || a.iter().all(c => c is ('0'..<='9'))
+    a == "bench" || a == "libm" || a.iter().all(c => c is ('0'..<='9'))
   })
   if args is ["bench", n] {
     let n = BigInt::from_int(number(n))
@@ -30,6 +30,10 @@ fn main {
     timed("tree", () => @generated.bench_tree(n).to_string())
     let xs = @generated.randoms(5, 3000).map(x => BigInt::from_uint64(x))
     timed("sort", () => @generated.insertion_sort(xs).length().to_string())
+  } else if args is ["libm"] {
+    for row in @generated.libm_table(@generated.randoms(1, 2000)) {
+      println("\{row.0} [\{row.1.map(x => x.to_string()).join(", ")}]")
+    }
   } else {
     for a in args {
       let seed = number(a)

@@ -191,29 +191,22 @@ pub fn lean_string_utf8_byte_size(s : Obj) -> Obj {
 }
 
 ///|
-fn compare_bytes(a : Obj, b : Obj) -> Int32 {
+fn compare_strings(a : Obj, b : Obj) -> Int32 {
   let (x, n) = str(a)
   let (y, m) = str(b)
-  let k = if n < m { n } else { m }
-  for i in 0..<k {
-    let c = x[i].to_int() - y[i].to_int()
-    if c != 0 {
-      return c
-    }
-  }
-  n - m
+  compare_ranges(x, 0, n, y, 0, m)
 }
 
 ///|
 /// borrowed
 pub fn lean_string_dec_eq(a : Obj, b : Obj) -> Byte {
-  bool(str(a).1 == str(b).1 && compare_bytes(a, b) == 0)
+  bool(str(a).1 == str(b).1 && compare_strings(a, b) == 0)
 }
 
 ///|
 /// borrowed; UTF-8 keeps the order of code points
 pub fn lean_string_dec_lt(a : Obj, b : Obj) -> Byte {
-  bool(compare_bytes(a, b) < 0)
+  bool(compare_strings(a, b) < 0)
 }
 
 ///|
@@ -287,17 +280,23 @@ pub fn lean_string_of_usize(n : UInt64) -> Obj {
 }
 
 ///|
-/// borrowed: MurmurHash2 with the seed 11, as in `runtime/hash.cpp`. The order in which a
-/// hash map lists its entries depends on it.
+/// borrowed
 pub fn lean_string_hash(s : Obj) -> UInt64 {
   let (b, n) = str(s)
+  hash_bytes(b, 0, n)
+}
+
+///|
+/// MurmurHash2 of `n` bytes from `from` with the seed 11, as in `runtime/hash.cpp`. The order
+/// in which a hash map lists its entries depends on it.
+fn hash_bytes(b : FixedArray[Byte], from : Int32, n : Int32) -> UInt64 {
   let m = 0xc6a4a7935bd1e995UL
   let mut h = 11UL ^ (n.to_uint64() * m)
   let blocks = n / 8
   for i in 0..<blocks {
     let mut k = 0UL
     for j = 7; j >= 0; j = j - 1 {
-      k = (k << 8) | b[i * 8 + j].to_uint64()
+      k = (k << 8) | b[from + i * 8 + j].to_uint64()
     }
     k = k * m
     k = k ^ (k >> 47)
@@ -307,7 +306,7 @@ pub fn lean_string_hash(s : Obj) -> UInt64 {
   let rest = n % 8
   if rest > 0 {
     for j = rest - 1; j >= 0; j = j - 1 {
-      h = h ^ (b[blocks * 8 + j].to_uint64() << (8 * j))
+      h = h ^ (b[from + blocks * 8 + j].to_uint64() << (8 * j))
     }
     h = h * m
   }
@@ -376,13 +375,7 @@ pub fn lean_string_memcmp(
 fn substring(b : FixedArray[Byte], from : Int32, to : Int32) -> Obj {
   let data = FixedArray::make(to - from, b'\x00')
   b.blit_to(data, len=to - from, src_offset=from)
-  let mut len = 0
-  for x in data {
-    if is_boundary(x) {
-      len += 1
-    }
-  }
-  Str(rc=1, data~, size=data.length(), len~)
+  Str(rc=1, data~, size=to - from, len=count_chars(data, to - from))
 }
 
 ///|
@@ -403,4 +396,104 @@ pub fn lean_string_utf8_extract(s : Obj, from : Obj, to : Obj) -> Obj {
   }
   let j = offset(b, n, to)
   substring(b, i, if j < 0 { n } else { j })
+}
+
+///|
+/// borrowed; `none` if the position is invalid
+pub fn lean_string_utf8_get_opt(s : Obj, i : Obj) -> Obj {
+  let (b, n) = str(s)
+  let k = offset(b, n, i)
+  if k < 0 {
+    small[0]
+  } else {
+    ctor(1, [box(get_utf8(b, k))], 0)
+  }
+}
+
+///|
+/// borrowed; panics if the position is invalid
+pub fn lean_string_utf8_get_bang(s : Obj, i : Obj) -> UInt32 {
+  let (b, n) = str(s)
+  if offset(b, n, i) < 0 {
+    (on_panic.val)("Error: invalid `String.Pos` at `String.get!`")
+  }
+  lean_string_utf8_get(s, i)
+}
+
+///|
+/// borrowed: the position before `i`
+pub fn lean_string_utf8_prev(s : Obj, i : Obj) -> Obj {
+  let (b, n) = str(s)
+  match i {
+    Scalar(k) if k > 0L && k <= n.to_int64() => {
+      let mut k = k.to_int() - 1
+      while !is_boundary(b[k]) {
+        k -= 1
+      }
+      box(k)
+    }
+    _ => lean_nat_pred(i)
+  }
+}
+
+///|
+/// borrowed: whether `i` is the start of a character or the end
+pub fn lean_string_is_valid_pos(s : Obj, i : Obj) -> Byte {
+  let (b, n) = str(s)
+  bool((i is Scalar(k) && k == n.to_int64()) || offset(b, n, i) >= 0)
+}
+
+///|
+/// borrowed; `i` is a valid byte offset
+pub fn lean_string_uget_byte_fast(s : Obj, i : UInt64) -> Byte {
+  str(s).0[i.to_int()]
+}
+
+///|
+/// borrowed
+pub fn lean_string_compare(a : Obj, b : Obj) -> Byte {
+  ordering(compare_strings(a, b))
+}
+
+///|
+fn compare_substrings(a : Obj, b : Obj, i : Obj, j : Obj, len : Obj) -> Int32 {
+  let len = amount(len)
+  compare_ranges(str(a).0, amount(i), len, str(b).0, amount(j), len)
+}
+
+///|
+/// borrowed: compares `len` bytes of `a` from `i` with those of `b` from `j`
+pub fn lean_string_memcmp_lt(
+  a : Obj,
+  b : Obj,
+  i : Obj,
+  j : Obj,
+  len : Obj,
+) -> Byte {
+  bool(compare_substrings(a, b, i, j, len) < 0)
+}
+
+///|
+/// borrowed
+pub fn lean_string_memcmp_compare(
+  a : Obj,
+  b : Obj,
+  i : Obj,
+  j : Obj,
+  len : Obj,
+) -> Byte {
+  ordering(compare_substrings(a, b, i, j, len))
+}
+
+///|
+/// owned
+pub fn lean_string_mark_linear(s : Obj) -> Obj {
+  s
+}
+
+///|
+/// borrowed `a`, owned `b`
+pub fn lean_string_propagate_mark(a : Obj, b : Obj) -> Obj {
+  ignore(a)
+  b
 }

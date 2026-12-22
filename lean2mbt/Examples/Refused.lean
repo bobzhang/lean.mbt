@@ -1,3 +1,4 @@
+import Init.Data.Nat.BigRuntime
 import Std.Data.HashMap
 import Examples.Names
 
@@ -22,6 +23,7 @@ def universe_polymorphic.{u} {α : Type u} (xs : List α) : Nat := xs.length
 noncomputable def noCode : Nat := Classical.choice ⟨1⟩
 def usesIO : IO Unit := IO.println "hi"
 def usesFloat32 (x : Float32) : Float32 := x
+unsafe def usesNativeNumbers (a b : Nat) : Nat := Lean.Runtime.natLog2 (a + b)
 def usesMap (m : Std.HashMap Nat Nat) : Nat := m.size
 
 end Refused

@@ -1,4 +1,7 @@
 import Std.Data.HashMap
+import Examples.Bytes
+import Examples.Signed
+import Examples.Floats
 import Examples.Sort
 import Examples.Tree
 
@@ -236,7 +239,7 @@ def report (seed : UInt64) (size : Nat) : List String := Id.run do
   out := out.push s!"huge {hugeAmounts} {unusedConstants size}"
   out := out.push s!"defaults {panicDefault (nats.map (· % 100))} {missingDefault #[size] #[#[1], #[2]]}"
   out := out.push s!"fib {fib 300} {parity size}"
-  return out.toList
+  return out.toList ++ bytesReport r ++ signedReport r ++ floatReport r
 
 /-- Work for timing: random numbers, an in-place sort, a hash map and a tree. -/
 def bench (n : Nat) : UInt64 := Id.run do

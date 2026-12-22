@@ -100,6 +100,9 @@ def externSymbol? : Decl → Option String
     | _ => none
   | _ => none
 
+/-- The function of the runtime that implements a C function. -/
+def primitiveName (s : String) : String := if s.startsWith "lean_" then s else "c_" ++ s
+
 partial def callees (b : FnBody) (acc : Array Name := #[]) : Array Name :=
   match b with
   | .vdecl _ _ e k =>
@@ -132,6 +135,11 @@ structure Collected where
   /-- Constants that are evaluated when they are first used. -/
   lazy : Std.HashSet Name := {}
 
+/-- Whether `f` works on native Lean's representation of big numbers, which are byte arrays
+there. In the runtime they are not, so `f` would misread them. -/
+def onNativeNumbers (env : Environment) (f : Name) : Bool :=
+  (env.getModuleIdxFor? f).any fun i => env.header.moduleNames[i.toNat]! == `Init.Data.Nat.BigRuntime
+
 /-- Where the implementation of an extern comes from. -/
 structure Externs where
   /-- The C names that the runtime implements. -/
@@ -158,6 +166,9 @@ partial def collect (env : Environment) (externs : Externs) (root : Name)
       | none => fail s!"{root}: the runtime has no {s}"
     | none => fail s!"{root}: no translatable implementation"
   | .fdecl (body := b) .. =>
+    if onNativeNumbers env root then
+      fail s!"{root}: it depends on how native Lean represents big numbers"
+      return
     if (getInitFnNameFor? env root).isSome || (getBuiltinInitFnNameFor? env root).isSome then
       fail s!"{root}: [init] declarations are not supported"
     for c in callees b do collect env externs c root
@@ -245,7 +256,7 @@ def call (f : Name) (ys : Array String) : EmitM String := do
   let ps := d.params
   if let some s := externSymbol? d then
     let ys := (ps.zip ys).filter (fun (p, _) => !p.ty.isVoid && !p.ty.isErased) |>.map (·.2)
-    let some impl := (← read).c.impls[f]? | return s!"@rt.{s}({commas ys})"
+    let some impl := (← read).c.impls[f]? | return s!"@rt.{primitiveName s}({commas ys})"
     let ps := (← getDecl impl).params.filter (!·.ty.isVoid)
     if ps.size != ys.size || ps.any (·.ty.isErased) then
       throw s!"{impl} does not have the parameters of {f}"

@@ -49,7 +49,8 @@ functions or two types with the same name are refused.
   that is implemented in Lean: it is evaluated on first use too.
 - `Lean2Mbt/Types.lean` writes the public wrappers. Lean structures and inductive types become
   MoonBit structs and enums; `Nat` and `Int` become `BigInt`, `List` and `Array` become
-  `Array`, `Except e a` becomes `Result[a, e]`, `Int32` stays `Int32`.
+  `Array`, `ByteArray` becomes `Bytes`, `Except e a` becomes `Result[a, e]`, `Int32` stays
+  `Int32`. MoonBit has no `Int8`, so that is an `Int` which has to be in range.
 - `runtime/` implements the primitives under their C names. It keeps Lean's reference counts,
   because they decide when an array may be updated in place. MoonBit reclaims the memory. An
   object that is used after its count reached zero aborts the program.
@@ -58,7 +59,7 @@ functions or two types with the same name are refused.
 
 The theorems are about the Lean source. The translator, the runtime, the Lean compiler up to
 its last intermediate form, and the MoonBit compiler are trusted. `test.sh` tests the first two
-by comparing about 10,000 lines of output with native Lean on each backend. Two
+by comparing about 24,000 lines of output with native Lean on each backend. Two
 other models, Codex (`gpt-6.3-astra`) and Gemini Carbon, also reviewed both; `Examples/Names.lean`
 and parts of `Examples/Report.lean` are the bugs they found.
 
@@ -73,9 +74,17 @@ could claim anything.
   `parity 100000` on wasm-gc, `parity 1000000` on native. `insertion_sort`, which is not tail
   recursive, handles 50,000 elements on native, 10,000 on wasm and wasm-gc, and 1,000 on js.
   (These are the sizes that were tried, not exact limits.)
-- Not supported: `IO`, tasks, `Float32`, `ByteArray` and `FloatArray`, functions and maps as
-  arguments, polymorphic functions (translate an instance), `[init]` declarations. `Float` has
-  no arithmetic primitives yet. Only the primitives that the examples need are implemented.
+- Not supported: `IO`, tasks, `Float32`, `ByteArray` literals, functions and maps as arguments,
+  polymorphic functions (translate an instance), `[init]` declarations, and `Float.erf`,
+  `erfc`, `gamma` and `exp2`.
+- `sin`, `exp`, `pow` and the other functions of the C library can differ from native Lean in the
+  last digits (by up to 3 units in the last place in 2,000 samples). All other `Float`
+  operations give the same bits.
+- **Every call converts its arguments and result completely.** Calling `insert_key` in a loop from
+  MoonBit copies the whole tree each time, which takes quadratic time. Write the loop in Lean
+  and translate that.
+- Native Lean stores big numbers as byte arrays and has Lean code that relies on it. Here they are
+  `BigInt`s, so functions of `Lean.Runtime` are refused.
 - `panic!` prints its message to stderr and continues with the default value, as in Lean. On
   wasm-gc the message goes to stdout, because MoonBit has no stderr there. Set `on_panic` in
   the runtime to change that.

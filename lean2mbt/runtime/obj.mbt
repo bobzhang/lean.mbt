@@ -47,6 +47,8 @@ pub(all) enum Obj {
     fun~ : (FixedArray[Obj]) -> Obj,
     args~ : FixedArray[Obj],
   )
+  /// A `ByteArray`: the first `size` bytes of `data`.
+  Bytes(mut rc~ : Int32, mut data~ : FixedArray[Byte], mut size~ : Int32)
 }
 
 ///|
@@ -98,6 +100,7 @@ pub fn inc_n(o : Obj, n : Int32) -> Unit {
     Arr(..) as c => if c.rc > 0 { c.rc += n } else if c.rc < 0 { released() }
     Str(..) as c => if c.rc > 0 { c.rc += n } else if c.rc < 0 { released() }
     Clo(..) as c => if c.rc > 0 { c.rc += n } else if c.rc < 0 { released() }
+    Bytes(..) as c => if c.rc > 0 { c.rc += n } else if c.rc < 0 { released() }
     _ => ()
   }
 }
@@ -164,6 +167,20 @@ fn drop_ref(o : Obj) -> Bool {
         }
         false
       }
+    Bytes(..) as c =>
+      if c.rc > 1 {
+        c.rc -= 1
+        false
+      } else if c.rc == 1 {
+        c.rc = -1
+        // It has no children.
+        false
+      } else {
+        if c.rc < 0 {
+          released()
+        }
+        false
+      }
     _ => false
   }
 }
@@ -204,7 +221,11 @@ pub fn dec(o : Obj) -> Unit {
 /// `lean_is_exclusive`: whether `o` may be updated in place.
 pub fn is_exclusive(o : Obj) -> Bool {
   match o {
-    Ctor(rc~, ..) | Arr(rc~, ..) | Str(rc~, ..) | Clo(rc~, ..) => rc == 1
+    Ctor(rc~, ..)
+    | Arr(rc~, ..)
+    | Str(rc~, ..)
+    | Bytes(rc~, ..)
+    | Clo(rc~, ..) => rc == 1
     _ => false
   }
 }
@@ -247,6 +268,7 @@ pub fn persist(o : Obj) -> Obj {
           }
         }
       Str(..) as c => c.rc = 0
+      Bytes(..) as c => c.rc = 0
       _ => ()
     }
   }
@@ -277,6 +299,12 @@ pub fn tag(o : Obj) -> Int32 {
       0
     }
   }
+}
+
+///|
+/// borrowed: the constructor index as a `Nat`
+pub fn lean_obj_tag_nat(o : Obj) -> Obj {
+  box(tag(o))
 }
 
 ///|

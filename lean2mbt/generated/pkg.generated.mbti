@@ -7,6 +7,10 @@ import {
 }
 
 // Values
+pub fn add_clamped(Int32, Int32) -> Int32
+
+pub fn average(Array[Double]) -> Double?
+
 pub fn bench(@bigint.BigInt) -> UInt64
 
 pub fn bench_tree(@bigint.BigInt) -> @bigint.BigInt
@@ -14,6 +18,12 @@ pub fn bench_tree(@bigint.BigInt) -> @bigint.BigInt
 pub fn bump(Packet, UInt64) -> Packet
 
 pub fn count_words(Array[String]) -> Array[(String, @bigint.BigInt)]
+
+pub fn decode_text(Bytes) -> String?
+
+pub fn distance(Point, Point) -> Double
+
+pub fn encode_text(String) -> Bytes
 
 pub fn eval(Array[(String, @bigint.BigInt)], Expr) -> Result[@bigint.BigInt, String]
 
@@ -27,6 +37,12 @@ pub fn insertion_sort(Array[@bigint.BigInt]) -> Array[@bigint.BigInt]
 
 pub fn keys(Tree) -> Array[@bigint.BigInt]
 
+pub fn libm_table(Array[UInt64]) -> Array[(String, Array[UInt64])]
+
+pub fn middle32(Int32, Int32) -> Int32
+
+pub fn of_hex(String) -> Bytes?
+
 pub fn parity(@bigint.BigInt) -> String
 
 pub fn randoms(UInt64, @bigint.BigInt) -> Array[UInt64]
@@ -34,6 +50,10 @@ pub fn randoms(UInt64, @bigint.BigInt) -> Array[UInt64]
 pub fn report(UInt64, @bigint.BigInt) -> Array[String]
 
 pub fn sort_words(Array[UInt64]) -> Array[UInt64]
+
+pub fn sum_numbers(String) -> Result[@bigint.BigInt, String]
+
+pub fn to_hex(Bytes) -> String
 
 // Errors
 
@@ -63,6 +83,13 @@ pub(all) struct Packet {
   kind : Color
   word : UInt64
   mark : Char
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Point {
+  x : Double
+  y : Double
+  tag : Byte
 }
 
 #derive(Eq, @debug.Debug)

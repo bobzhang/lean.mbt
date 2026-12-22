@@ -35,7 +35,7 @@ pub fn keep32(Int32) -> (Int32, Int32)
 
 pub fn keep64(Int64) -> Int64
 
-pub fn keep8(Int8) -> Int8
+pub fn keep8(Int32) -> Int32
 
 pub fn keep_size(Int64) -> Array[Int64]
 
@@ -97,11 +97,6 @@ pub(all) struct Bounded20 {
 #derive(Eq, @debug.Debug)
 pub(all) struct CheckedBigInt {
   val : @bigint.BigInt
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) struct Int8 {
-  to_uint8 : Byte
 }
 
 #derive(Eq, @debug.Debug)

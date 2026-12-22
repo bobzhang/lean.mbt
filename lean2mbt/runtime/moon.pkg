@@ -1,1 +1,5 @@
+import {
+  "moonbitlang/core/math",
+}
+
 warnings = "-missing_pattern_arguments"

@@ -33,11 +33,7 @@ pub fn to_big(o : Obj) -> BigInt {
 ///|
 /// A `Nat` literal that does not fit in `Int64`.
 pub fn big_lit(s : String) -> Obj {
-  let mut n = 0N
-  for c in s {
-    n = n * 10N + BigInt::from_int(c.to_int() - 48)
-  }
-  norm(n)
+  decimal(s.iter().map(c => c.to_int().to_byte()).collect())
 }
 
 ///|
@@ -553,4 +549,46 @@ pub fn lean_int_to_nat(a : Obj) -> Obj {
 /// borrowed
 pub fn lean_nat_big_to_decimal(a : Obj) -> Obj {
   lean_nat_repr(a)
+}
+
+///|
+/// The quotient of a division without remainder.
+pub fn lean_int_div_exact(a : Obj, b : Obj) -> Obj {
+  lean_int_div(a, b)
+}
+
+///|
+/// `b ^ e % m`; `b ^ e` if `m` is 0
+pub fn lean_nat_powmod(b : Obj, e : Obj, m : Obj) -> Obj {
+  if is_zero(m) {
+    return lean_nat_pow(b, e)
+  }
+  let m = to_big(m)
+  let mut e = to_big(e)
+  let mut base = to_big(b) % m
+  let mut r = 1N % m
+  while !e.is_zero() {
+    if !(e & 1N).is_zero() {
+      r = r * base % m
+    }
+    e = e >> 1
+    base = base * base % m
+  }
+  norm(r)
+}
+
+///|
+/// The number of zero bits below the lowest set bit, 0 for 0.
+pub fn lean_nat_trailing_zeros(a : Obj) -> Obj {
+  match a {
+    Scalar(0L) => a
+    Scalar(n) => box(n.reinterpret_as_uint64().ctz())
+    _ => box(to_big(a).abs().ctz())
+  }
+}
+
+///|
+/// That of the absolute value, which has the same low bits.
+pub fn lean_int_trailing_zeros(a : Obj) -> Obj {
+  lean_nat_trailing_zeros(a)
 }

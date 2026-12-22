@@ -16,6 +16,8 @@ def main (args : List String) : IO Unit := do
     timed "bench" fun _ => toString (bench n)
     timed "tree" fun _ => toString (benchTree n)
     timed "sort" fun _ => toString (insertionSort (((randoms 5 3000).map (·.toNat)).toList)).length
+  | ["libm"] =>
+    for (f, xs) in libmTable (randoms 1 2000) do IO.println s!"{f} {xs}"
   | seeds =>
     for s in seeds do
       for l in report s.toNat!.toUInt64 (20 + s.toNat! % 50) do IO.println l

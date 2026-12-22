@@ -38,6 +38,18 @@ pub fn string_in(s : String) -> Obj {
 }
 
 ///|
+/// The bytes are copied, here and in `bytes_out`: Lean may update its array in place.
+pub fn bytes_in(b : Bytes) -> Obj {
+  byte_array(b.to_fixedarray())
+}
+
+///|
+pub fn bytes_out(a : Obj) -> Bytes {
+  let (b, n) = bytes(a)
+  Bytes::from_array(b[0:n])
+}
+
+///|
 pub fn[T] array_in(xs : Array[T], f : (T) -> Obj) -> Obj {
   array(xs.map(f))
 }
@@ -108,6 +120,20 @@ pub fn[T, E] result_out(
   } else {
     Ok(ok(v))
   }
+}
+
+///|
+/// An `Int8`. MoonBit has no such type, so it is an `Int32` that has to be in range.
+pub fn i8_in(x : Int32) -> Byte {
+  if x < -128 || x > 127 {
+    abort("lean2mbt: an Int8 must be between -128 and 127")
+  }
+  x.to_byte()
+}
+
+///|
+pub fn i8_out(x : Byte) -> Int32 {
+  signed8(x)
 }
 
 ///|

@@ -109,6 +109,7 @@ partial def toTy (type : Lean.Expr) : TypesM Ty := do
   | (``UInt32, _) => builtin (scalarTy "UInt" .uint32)
   | (``UInt64, _) => builtin (scalarTy "UInt64" .uint64)
   | (``USize, _) => builtin (scalarTy "UInt64" .usize)
+  | (``Int8, _) => builtin (signed "Int32" "i8" .uint8)
   | (``Int16, _) => builtin (signed "Int16" "i16" .uint16)
   | (``Int32, _) => builtin (signed "Int32" "i32" .uint32)
   | (``Int64, _) => builtin (signed "Int64" "i64" .uint64)
@@ -116,6 +117,8 @@ partial def toTy (type : Lean.Expr) : TypesM Ty := do
   | (``Float, _) => builtin (scalarTy "Double" .float)
   | (``Char, _) => builtin { mbt := "Char", rep := .uint32, enc := (s!"@rt.char_in({·})"), dec := (s!"@rt.char_out({·})") }
   | (``String, _) => builtin { mbt := "String", rep := .object, enc := (s!"@rt.string_in({·})"), dec := (s!"@rt.to_string({·})") }
+  | (``ByteArray, _) => builtin { mbt := "Bytes", rep := .object, enc := (s!"@rt.bytes_in({·})"), dec := (s!"@rt.bytes_out({·})") }
+  | (``FloatArray, _) => container (← toTy (mkConst ``Float)) "Array[" "]" "array_in" "array_out" .object
   | (``List, #[a]) => container (← toTy a) "Array[" "]" "list_in" "list_out" .tobject
   | (``Array, #[a]) => container (← toTy a) "Array[" "]" "array_in" "array_out" .object
   | (``Option, #[a]) => container (← toTy a) "" "?" "option_in" "option_out" .tobject

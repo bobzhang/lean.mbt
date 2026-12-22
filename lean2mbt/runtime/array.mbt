@@ -246,3 +246,9 @@ pub fn lean_array_propagate_mark(a : Obj, b : Obj) -> Obj {
   ignore(a)
   b
 }
+
+///|
+/// owned
+pub fn lean_array_mark_linear(a : Obj) -> Obj {
+  a
+}

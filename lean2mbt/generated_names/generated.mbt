@@ -104,24 +104,6 @@ fn decode_LeanArray(o : @rt.Obj) -> LeanArray {
 
 ///|
 #derive(Eq, Debug)
-pub(all) struct Int8 {
-  to_uint8 : Byte
-}
-
-///|
-fn encode_Int8(v : Int8) -> Byte {
-  match v {
-    { to_uint8, } => to_uint8
-  }
-}
-
-///|
-fn decode_Int8(o : Byte) -> Int8 {
-  { to_uint8: o, }
-}
-
-///|
-#derive(Eq, Debug)
 pub(all) struct LeanRepr {
   n : BigInt
 }
@@ -380,9 +362,9 @@ pub fn multiline(n : BigInt) -> BigInt {
 }
 
 ///|
-pub fn keep8(n : Int8) -> Int8 {
-  let result = leanFn_Names_keep8(encode_Int8(n))
-  decode_Int8(result)
+pub fn keep8(n : Int32) -> Int32 {
+  let result = leanFn_Names_keep8(@rt.i8_in(n))
+  @rt.i8_out(result)
 }
 
 ///|
