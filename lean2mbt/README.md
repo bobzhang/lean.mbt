@@ -89,6 +89,21 @@ by comparing about 24,000 lines of output with native Lean on each backend. Two
 other models, Codex (`gpt-6.3-astra`) and Gemini Carbon, also reviewed both; `Examples/Names.lean`
 and parts of `Examples/Report.lean` are the bugs they found.
 
+The code that runs is not always the definition that a theorem is about. So `lean2mbt` examines
+the functions, everything they call, and the proofs that these depend on:
+
+- It **refuses** functions that depend on an unfinished proof (`sorry`), wherever it is. While you
+  are still working on it, `--allow-sorry` turns this into a report.
+- It **reports** what the proofs do not cover: functions that `@[implemented_by]` or `@[extern]`
+  replaces, `partial` and `unsafe` functions, axioms, `native_decide`, and theorems about the
+  translated functions, in the same project, that are not finished. The report is printed, and is
+  also at the top of the generated file, where a change shows up in a review.
+
+It does not report the replacements in Lean's own library, such as those of `Array.map`, which
+every compiled Lean program relies on. It can not know whether a theorem says what you want, or
+whether there is one at all. It also believes that the compiled files are what Lean's kernel has
+accepted; `lake check` verifies that.
+
 A proof can leave Lean but not enter it: a function is refused if an argument is a proof or
 contains one (`Fin n`, a subtype, a structure with an invariant), because a MoonBit caller
 could claim anything.

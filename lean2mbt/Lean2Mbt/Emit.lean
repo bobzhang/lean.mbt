@@ -36,7 +36,10 @@ def cellName (n : Name) : String := n.mangle "leanOnce_"
 def varName (x : VarId) : String := s!"x_{x.idx}"
 
 /-- A name for a comment. Lean allows line breaks in names. -/
-def oneLine (n : Name) : String := n.toString.map fun c => if c.isAlphanum || c.toNat > 32 && c.toNat < 127 then c else ' '
+def oneLineText (s : String) : String :=
+  s.map fun c => if c.isAlphanum || c.toNat > 32 && c.toNat < 127 then c else ' '
+
+def oneLine (n : Name) : String := oneLineText n.toString
 
 def hex (n : Nat) : String := String.ofList (Nat.toDigits 16 n)
 

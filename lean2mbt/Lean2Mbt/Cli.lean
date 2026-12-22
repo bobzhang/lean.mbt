@@ -4,18 +4,22 @@ open Lean System
 
 namespace Lean2Mbt
 
-def usage := "usage: lean2mbt [--runtime-package PACKAGE] --out DIR MODULE FUNCTION...
+def usage := "usage: lean2mbt [--allow-sorry] [--runtime-package PACKAGE] --out DIR MODULE FUNCTION...
 
 Translates Lean functions and everything they call into the MoonBit package DIR, which has to
 be inside a MoonBit module. `lake exe lean2mbt` builds MODULE first.
 
 The generated code needs a runtime. By default it is written into the package
 `lean2mbt_runtime` of the same module. With --runtime-package nothing is written, and the
-generated code imports PACKAGE, which has to contain the same version of the runtime."
+generated code imports PACKAGE, which has to contain the same version of the runtime.
+
+Functions that depend on `sorry` are refused, unless --allow-sorry is given. Other places where
+the code is not covered by proofs are printed, and listed at the top of the generated file."
 
 structure CliArgs where
   package : Option String := none
   out : Option String := none
+  allowSorry : Bool := false
   rest : Array String := #[]
 
 /-- The value of `key` in a `moon.mod`, which is written `key = "value"` or, inside of
@@ -109,10 +113,11 @@ def format (dir : FilePath) : IO Unit := do
 unsafe def run (args : List String) : IO UInt32 := do
   let rec go (o : CliArgs) : List String → CliArgs
     | "--runtime-package" :: p :: xs => go { o with package := some p } xs
+    | "--allow-sorry" :: xs => go { o with allowSorry := true } xs
     | "--out" :: d :: xs => go { o with out := some d } xs
     | x :: xs => go { o with rest := o.rest.push x } xs
     | [] => o
-  let { package, out := some out, rest } := go {} args
+  let { package, out := some out, allowSorry, rest } := go {} args
     | IO.eprintln usage; return 2
   if rest.any (·.startsWith "--") then IO.eprintln usage; return 2
   let mod :: fns@(_ :: _) := rest.toList
@@ -129,13 +134,14 @@ unsafe def run (args : List String) : IO UInt32 := do
     enableInitializersExecution
     let env ← importModules #[{ module := mod.toName }] {} (loadExts := true)
     let ctx := { fileName := "<lean2mbt>", fileMap := default, maxHeartbeats := 0 }
-    let (source, _, _) ← (translate (fns.map String.toName).toArray).toIO ctx { env }
+    let ((source, notes), _, _) ← (translate (fns.map String.toName).toArray allowSorry).toIO ctx { env }
     let moonPkg := s!"import \{\n  \"{package}\" @rt,\n}\n\nwarnings = \"-a\"\n"
     for r in runtime do
       if (← existingPath r.dir) == (← existingPath out) then
         throw <| IO.userError s!"{out} is the directory of the runtime. Choose another one."
     writePackages (runtime.push { dir := out, file := "generated.mbt", source, moonPkg })
     format out
+    for n in notes do IO.eprintln s!"lean2mbt: not covered by proofs: {n}"
     return 0
   catch e =>
     IO.eprintln s!"lean2mbt: {e}"

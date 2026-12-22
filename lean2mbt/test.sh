@@ -5,7 +5,8 @@
 # 2. the translated `report` prints what native Lean prints, on every backend;
 # 3. the typed interface works, on every backend;
 # 4. functions that can not be translated safely are refused with a reason.
-# 5. another project can use the translator (install_test.sh).
+# 5. unfinished proofs are refused, and what proofs do not cover is reported;
+# 6. another project can use the translator (install_test.sh).
 # Needs `lake` and `moon` on the PATH.
 cd "$(dirname "$0")" || exit 1
 tmp=$(mktemp -d) || exit 1
@@ -64,4 +65,49 @@ refuse "Float32 is not supported" Refused.usesFloat32 &
 refuse "no MoonBit counterpart" Refused.usesMap &
 ./install_test.sh || touch "$tmp/failed" &
 wait
+
+# What the proofs do not cover:
+#   examine refused|reported|silent MODULE FUNCTION MESSAGE
+# `reported` allows no other message, and `silent` none at all.
+examine() {
+  out="$tmp/$3.txt"
+  LEAN_PATH=.lake/build/lib/lean .lake/build/bin/lean2mbt --runtime-package none --out "$tmp/$3" \
+    "Examples.$2" "$2.$3" > "$out" 2>&1
+  result="$1 $? $(wc -l < "$out" | tr -d ' ')"
+  case $result in
+  "refused 1 "*|"reported 0 1") grep -qF "$4" "$out" ;;
+  "silent 0 0") true ;;
+  *) false ;;
+  esac
+  # shellcheck disable=SC2181
+  if [ $? = 0 ]; then echo "ok   $1: $3"; else fail "$3 should be $1"; cat "$out"; fi
+}
+examine refused Trust sorryInside '`Trust.sorryInside` depends on `sorry`' &
+examine refused Trust sorryTermination 'depends on `sorry` in `Trust.unfinished`' &
+examine refused Trust sorryBelow 'depends on `sorry` in `Trust.helper`' &
+examine refused Trust sorryPartial '`Trust.sorryPartial` depends on `sorry`' &
+examine refused Trust sorryType '`Trust.sorryType` depends on `sorry` in `Trust.Weird' &
+examine refused Trust sorryReplacement '`Trust.sorryImpl` depends on `sorry`' &
+examine refused Trust replacedUnfinished '`Trust.quick_eq` depends on `sorry`' &
+examine refused TrustModule sorryHidden 'depends on `sorry` in `TrustModule.hidden`' &
+wait
+examine reported Trust claimed 'the theorem `Trust.claimed_wrong` about `Trust.claimed` depends on `sorry`' &
+examine reported Trust replaced '`Trust.same` is replaced by `Trust.sameImpl`' &
+examine reported Trust replacedTwice '`Trust.same` is replaced by `Trust.sameImpl`' &
+examine reported Trust replacedByExtern '`Trust.viaExtern` is replaced by `Trust.exportedImpl`' &
+examine reported Trust replacedByRuntime 'implemented by the runtime (extern lean_nat_mul)' &
+examine reported Trust replacedLocally 'the compiled code uses `Trust.localImpl`' &
+examine reported TrustModule replacedHidden '`TrustModule.hiddenDef` is replaced by `TrustModule.hiddenImpl`' &
+wait
+examine reported Trust usesPartial '`Trust.collatz` is partial' &
+examine reported Trust isUnsafe '`Trust.isUnsafe` is unsafe' &
+examine reported Trust usesAxiom 'the axiom `Trust.magic`' &
+examine reported Trust native '(native_decide)' &
+examine silent TrustModule fineHidden &
+examine silent Trust fineReplacement &
+wait
+for f in fineLibrary fineRecursion fineEven fineDerived fineThis fineLoop fineFixpoint; do examine silent Trust $f & done
+wait
+LEAN_PATH=.lake/build/lib/lean .lake/build/bin/lean2mbt --allow-sorry --runtime-package none --out "$tmp/allowed" Examples.Trust Trust.sorryBelow > "$tmp/allowed.txt" 2>&1 \
+  && grep -q "^// - .Trust.sorryBelow. depends on .sorry." "$tmp/allowed/generated.mbt" && echo "ok   --allow-sorry" || { fail "--allow-sorry"; cat "$tmp/allowed.txt"; }
 [ ! -e "$tmp/failed" ]
