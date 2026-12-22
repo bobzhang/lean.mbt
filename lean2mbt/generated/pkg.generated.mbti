@@ -1,0 +1,76 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/lean/lean2mbt/generated"
+
+import {
+  "moonbitlang/core/bigint",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn bench(@bigint.BigInt) -> UInt64
+
+pub fn bench_tree(@bigint.BigInt) -> @bigint.BigInt
+
+pub fn bump(Packet, UInt64) -> Packet
+
+pub fn count_words(Array[String]) -> Array[(String, @bigint.BigInt)]
+
+pub fn eval(Array[(String, @bigint.BigInt)], Expr) -> Result[@bigint.BigInt, String]
+
+pub fn fib(@bigint.BigInt) -> @bigint.BigInt
+
+pub fn find(Tree, @bigint.BigInt) -> String?
+
+pub fn insert_key(Tree, @bigint.BigInt, String) -> Tree
+
+pub fn insertion_sort(Array[@bigint.BigInt]) -> Array[@bigint.BigInt]
+
+pub fn keys(Tree) -> Array[@bigint.BigInt]
+
+pub fn parity(@bigint.BigInt) -> String
+
+pub fn randoms(UInt64, @bigint.BigInt) -> Array[UInt64]
+
+pub fn report(UInt64, @bigint.BigInt) -> Array[String]
+
+pub fn sort_words(Array[UInt64]) -> Array[UInt64]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Color {
+  Red
+  Black
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Expr {
+  Num(n~ : @bigint.BigInt)
+  Var(name~ : String)
+  Add(a~ : Expr, b~ : Expr)
+  Mul(a~ : Expr, b~ : Expr)
+  Div(a~ : Expr, b~ : Expr)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Packet {
+  flag : Bool
+  size : UInt16
+  name : String
+  hash : UInt64
+  port : UInt32
+  kind : Color
+  word : UInt64
+  mark : Char
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Tree {
+  Leaf
+  Node(color~ : Color, left~ : Tree, key~ : @bigint.BigInt, value~ : String, right~ : Tree)
+}
+
+// Type aliases
+
+// Traits

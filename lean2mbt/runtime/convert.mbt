@@ -1,0 +1,141 @@
+// Conversions between MoonBit values and objects, for the generated public functions.
+// `_in` makes an owned object. `_out` borrows one.
+
+///|
+/// Aborts on a negative number.
+pub fn nat_in(n : BigInt) -> Obj {
+  if n < 0N {
+    abort("lean2mbt: a Nat can not be negative")
+  }
+  norm(n)
+}
+
+///|
+fn check_scalar_value(c : Int32) -> Unit {
+  if c < 0 || c > 0x10ffff || (c >= 0xd800 && c <= 0xdfff) {
+    abort("lean2mbt: not a Unicode scalar value")
+  }
+}
+
+///|
+pub fn char_in(c : Char) -> UInt32 {
+  check_scalar_value(c.to_int())
+  c.to_uint()
+}
+
+///|
+pub fn char_out(c : UInt32) -> Char {
+  c.reinterpret_as_int().unsafe_to_char()
+}
+
+///|
+/// Aborts on an unpaired surrogate, which a Lean string can not contain.
+pub fn string_in(s : String) -> Obj {
+  for c in s {
+    check_scalar_value(c.to_int())
+  }
+  mk_string(s)
+}
+
+///|
+pub fn[T] array_in(xs : Array[T], f : (T) -> Obj) -> Obj {
+  array(xs.map(f))
+}
+
+///|
+pub fn[T] array_out(a : Obj, f : (Obj) -> T) -> Array[T] {
+  data(a).map(f)
+}
+
+///|
+pub fn[T] list_in(xs : Array[T], f : (T) -> Obj) -> Obj {
+  let mut l = small[0]
+  for i = xs.length() - 1; i >= 0; i = i - 1 {
+    l = ctor(1, [f(xs[i]), l], 0)
+  }
+  l
+}
+
+///|
+pub fn[T] list_out(l : Obj, f : (Obj) -> T) -> Array[T] {
+  let xs = []
+  let mut rest = l
+  while rest is Ctor(objs~, ..) {
+    xs.push(f(objs[0]))
+    rest = objs[1]
+  }
+  xs
+}
+
+///|
+pub fn[T] option_in(x : T?, f : (T) -> Obj) -> Obj {
+  match x {
+    None => small[0]
+    Some(x) => ctor(1, [f(x)], 0)
+  }
+}
+
+///|
+pub fn[T] option_out(x : Obj, f : (Obj) -> T) -> T? {
+  match x {
+    Ctor(objs~, ..) => Some(f(objs[0]))
+    _ => None
+  }
+}
+
+///|
+/// `Except`
+pub fn[T, E] result_in(
+  x : Result[T, E],
+  ok : (T) -> Obj,
+  err : (E) -> Obj,
+) -> Obj {
+  match x {
+    Err(e) => ctor(0, [err(e)], 0)
+    Ok(v) => ctor(1, [ok(v)], 0)
+  }
+}
+
+///|
+pub fn[T, E] result_out(
+  x : Obj,
+  ok : (Obj) -> T,
+  err : (Obj) -> E,
+) -> Result[T, E] {
+  let v = proj(x, 0)
+  if tag(x) == 0 {
+    Err(err(v))
+  } else {
+    Ok(ok(v))
+  }
+}
+
+///|
+pub fn i16_in(x : Int16) -> UInt16 {
+  x.to_int().to_uint16()
+}
+
+///|
+pub fn i16_out(x : UInt16) -> Int16 {
+  Int16::from_int(x.to_int())
+}
+
+///|
+pub fn i32_in(x : Int32) -> UInt32 {
+  x.reinterpret_as_uint()
+}
+
+///|
+pub fn i32_out(x : UInt32) -> Int32 {
+  x.reinterpret_as_int()
+}
+
+///|
+pub fn i64_in(x : Int64) -> UInt64 {
+  x.reinterpret_as_uint64()
+}
+
+///|
+pub fn i64_out(x : UInt64) -> Int64 {
+  x.reinterpret_as_int64()
+}

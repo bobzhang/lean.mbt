@@ -1,0 +1,159 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/lean/lean2mbt/generated_names"
+
+import {
+  "moonbitlang/core/bigint",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn add(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt
+
+pub fn advance(RunRed) -> RunRed
+
+pub fn array_in(LeanArray) -> Array[@bigint.BigInt]
+
+pub fn bump(@bigint.BigInt) -> @bigint.BigInt
+
+pub fn bump_repr(LeanRepr) -> LeanRepr
+
+pub fn clamp(@bigint.BigInt) -> (Bounded10, Bounded20)
+
+pub fn cost() -> @bigint.BigInt
+
+pub fn even(@bigint.BigInt) -> @bigint.BigInt
+
+pub fn fact(@bigint.BigInt) -> PLift
+
+pub fn guarded_loop(Bool) -> @bigint.BigInt
+
+pub fn init_(@bigint.BigInt) -> @bigint.BigInt
+
+pub fn keep16(Int16) -> Int16?
+
+pub fn keep32(Int32) -> (Int32, Int32)
+
+pub fn keep64(Int64) -> Int64
+
+pub fn keep8(Int8) -> Int8
+
+pub fn keep_size(Int64) -> Array[Int64]
+
+pub fn l_x(@bigint.BigInt) -> @bigint.BigInt
+
+pub fn lean_fn_shadow(@bigint.BigInt) -> @bigint.BigInt
+
+pub fn main_(@bigint.BigInt) -> @bigint.BigInt
+
+pub fn middle(Triple) -> @bigint.BigInt
+
+pub fn mirror(BTree) -> BTree
+
+pub fn mix(@bigint.BigInt) -> @bigint.BigInt
+
+pub fn mk_tagged(@bigint.BigInt) -> Tagged
+
+pub fn multiline(@bigint.BigInt) -> @bigint.BigInt
+
+pub fn next(Light) -> Light
+
+pub fn odd(@bigint.BigInt) -> @bigint.BigInt
+
+pub fn only_bit(@bigint.BigInt) -> @bigint.BigInt
+
+pub fn positive(@bigint.BigInt) -> CheckedBigInt
+
+pub fn proof_assert_(@bigint.BigInt) -> @bigint.BigInt
+
+pub fn rotate(Locals) -> Locals
+
+pub fn some_bits(@bigint.BigInt) -> Array[OnlyBit]
+
+pub fn sum_ext(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt
+
+pub fn weigh(@bigint.BigInt, @bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt
+
+pub fn x(@bigint.BigInt) -> @bigint.BigInt
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum BTree {
+  Leaf
+  Node(left~ : BTree, value~ : @bigint.BigInt, right~ : BTree)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Bounded10 {
+  val : @bigint.BigInt
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Bounded20 {
+  val : @bigint.BigInt
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CheckedBigInt {
+  val : @bigint.BigInt
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Int8 {
+  to_uint8 : Byte
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LeanArray {
+  size : @bigint.BigInt
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LeanRepr {
+  n : @bigint.BigInt
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Light {
+  Red
+  Red2
+  Red22
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Locals {
+  v2 : Byte
+  o2 : @bigint.BigInt
+  r2 : UInt64
+  self : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OnlyBit {
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PLift {
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RunRed {
+  steps : @bigint.BigInt
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Tagged {
+  val : @bigint.BigInt
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Triple {
+  a : @bigint.BigInt
+  a2 : @bigint.BigInt
+  a3 : @bigint.BigInt
+}
+
+// Type aliases
+
+// Traits

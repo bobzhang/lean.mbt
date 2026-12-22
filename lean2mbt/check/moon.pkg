@@ -1,0 +1,7 @@
+import {
+  "bobzhang/lean/lean2mbt/generated",
+  "bobzhang/lean/lean2mbt/runtime",
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")

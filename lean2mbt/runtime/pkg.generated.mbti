@@ -1,0 +1,547 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/lean/lean2mbt/runtime"
+
+import {
+  "moonbitlang/core/bigint",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub fn apply(Obj, FixedArray[Obj]) -> Obj
+
+pub fn array(Array[Obj]) -> Obj
+
+pub fn[T] array_in(Array[T], (T) -> Obj) -> Obj
+
+pub fn[T] array_out(Obj, (Obj) -> T) -> Array[T]
+
+pub fn big_lit(String) -> Obj
+
+pub fn bool(Bool) -> Byte
+
+pub fn box(Int32) -> Obj
+
+pub fn box_f64(Double) -> Obj
+
+pub fn box_u16(UInt16) -> Obj
+
+pub fn box_u32(UInt32) -> Obj
+
+pub fn box_u64(UInt64) -> Obj
+
+pub fn box_u8(Byte) -> Obj
+
+pub fn char_in(Char) -> UInt32
+
+pub fn char_out(UInt32) -> Char
+
+pub fn ctor(Int32, FixedArray[Obj], Int32) -> Obj
+
+pub fn dec(Obj) -> Unit
+
+pub fn del(Obj) -> Unit
+
+pub let erased : Obj
+
+pub fn i16_in(Int16) -> UInt16
+
+pub fn i16_out(UInt16) -> Int16
+
+pub fn i32_in(Int32) -> UInt32
+
+pub fn i32_out(UInt32) -> Int32
+
+pub fn i64_in(Int64) -> UInt64
+
+pub fn i64_out(UInt64) -> Int64
+
+pub fn inc(Obj) -> Unit
+
+pub fn inc_n(Obj, Int32) -> Unit
+
+pub fn is_exclusive(Obj) -> Bool
+
+pub fn is_shared(Obj) -> Byte
+
+pub fn lean_array_fget(Obj, Obj) -> Obj
+
+pub fn lean_array_fget_borrowed(Obj, Obj) -> Obj
+
+pub fn lean_array_fset(Obj, Obj, Obj) -> Obj
+
+pub fn lean_array_fswap(Obj, Obj, Obj) -> Obj
+
+pub fn lean_array_get(Obj, Obj, Obj) -> Obj
+
+pub fn lean_array_get_borrowed(Obj, Obj, Obj) -> Obj
+
+pub fn lean_array_get_size(Obj) -> Obj
+
+pub fn lean_array_mk(Obj) -> Obj
+
+pub fn lean_array_pop(Obj) -> Obj
+
+pub fn lean_array_propagate_mark(Obj, Obj) -> Obj
+
+pub fn lean_array_push(Obj, Obj) -> Obj
+
+pub fn lean_array_set(Obj, Obj, Obj) -> Obj
+
+pub fn lean_array_size(Obj) -> UInt64
+
+pub fn lean_array_swap(Obj, Obj, Obj) -> Obj
+
+pub fn lean_array_sz(Obj) -> Obj
+
+pub fn lean_array_to_list(Obj) -> Obj
+
+pub fn lean_array_uget(Obj, UInt64) -> Obj
+
+pub fn lean_array_uget_borrowed(Obj, UInt64) -> Obj
+
+pub fn lean_array_uset(Obj, UInt64, Obj) -> Obj
+
+pub fn lean_bool_to_uint64(Byte) -> UInt64
+
+pub fn lean_int_add(Obj, Obj) -> Obj
+
+pub fn lean_int_dec_eq(Obj, Obj) -> Byte
+
+pub fn lean_int_dec_le(Obj, Obj) -> Byte
+
+pub fn lean_int_dec_lt(Obj, Obj) -> Byte
+
+pub fn lean_int_dec_nonneg(Obj) -> Byte
+
+pub fn lean_int_div(Obj, Obj) -> Obj
+
+pub fn lean_int_ediv(Obj, Obj) -> Obj
+
+pub fn lean_int_emod(Obj, Obj) -> Obj
+
+pub fn lean_int_mod(Obj, Obj) -> Obj
+
+pub fn lean_int_mul(Obj, Obj) -> Obj
+
+pub fn lean_int_neg(Obj) -> Obj
+
+pub fn lean_int_neg_succ_of_nat(Obj) -> Obj
+
+pub fn lean_int_sub(Obj, Obj) -> Obj
+
+pub fn lean_int_to_nat(Obj) -> Obj
+
+pub fn lean_mk_array(Obj, Obj) -> Obj
+
+pub fn lean_mk_empty_array_with_capacity(Obj) -> Obj
+
+pub fn lean_nat_abs(Obj) -> Obj
+
+pub fn lean_nat_add(Obj, Obj) -> Obj
+
+pub fn lean_nat_big_to_decimal(Obj) -> Obj
+
+pub fn lean_nat_dec_eq(Obj, Obj) -> Byte
+
+pub fn lean_nat_dec_le(Obj, Obj) -> Byte
+
+pub fn lean_nat_dec_lt(Obj, Obj) -> Byte
+
+pub fn lean_nat_div(Obj, Obj) -> Obj
+
+pub fn lean_nat_div_exact(Obj, Obj) -> Obj
+
+pub fn lean_nat_gcd(Obj, Obj) -> Obj
+
+pub fn lean_nat_land(Obj, Obj) -> Obj
+
+pub fn lean_nat_log2(Obj) -> Obj
+
+pub fn lean_nat_lor(Obj, Obj) -> Obj
+
+pub fn lean_nat_lxor(Obj, Obj) -> Obj
+
+pub fn lean_nat_mod(Obj, Obj) -> Obj
+
+pub fn lean_nat_mul(Obj, Obj) -> Obj
+
+pub fn lean_nat_pow(Obj, Obj) -> Obj
+
+pub fn lean_nat_pred(Obj) -> Obj
+
+pub fn lean_nat_repr(Obj) -> Obj
+
+pub fn lean_nat_shiftl(Obj, Obj) -> Obj
+
+pub fn lean_nat_shiftr(Obj, Obj) -> Obj
+
+pub fn lean_nat_sub(Obj, Obj) -> Obj
+
+pub fn lean_nat_succ(Obj) -> Obj
+
+pub fn lean_nat_to_int(Obj) -> Obj
+
+pub fn lean_panic_fn(Obj, Obj) -> Obj
+
+pub fn lean_panic_fn_borrowed(Obj, Obj) -> Obj
+
+pub fn lean_string_append(Obj, Obj) -> Obj
+
+pub fn lean_string_dec_eq(Obj, Obj) -> Byte
+
+pub fn lean_string_dec_lt(Obj, Obj) -> Byte
+
+pub fn lean_string_get_byte_fast(Obj, Obj) -> Byte
+
+pub fn lean_string_hash(Obj) -> UInt64
+
+pub fn lean_string_length(Obj) -> Obj
+
+pub fn lean_string_memcmp(Obj, Obj, Obj, Obj, Obj) -> Byte
+
+pub fn lean_string_mk(Obj) -> Obj
+
+pub fn lean_string_of_usize(UInt64) -> Obj
+
+pub fn lean_string_push(Obj, UInt32) -> Obj
+
+pub fn lean_string_utf8_at_end(Obj, Obj) -> Byte
+
+pub fn lean_string_utf8_byte_size(Obj) -> Obj
+
+pub fn lean_string_utf8_extract(Obj, Obj, Obj) -> Obj
+
+pub fn lean_string_utf8_extract_fast(Obj, Obj, Obj) -> Obj
+
+pub fn lean_string_utf8_get(Obj, Obj) -> UInt32
+
+pub fn lean_string_utf8_get_fast(Obj, Obj) -> UInt32
+
+pub fn lean_string_utf8_next(Obj, Obj) -> Obj
+
+pub fn lean_string_utf8_next_fast(Obj, Obj) -> Obj
+
+pub fn lean_string_utf8_set(Obj, Obj, UInt32) -> Obj
+
+pub fn lean_system_platform_nbits(Obj) -> Obj
+
+pub fn lean_uint16_add(UInt16, UInt16) -> UInt16
+
+pub fn lean_uint16_complement(UInt16) -> UInt16
+
+pub fn lean_uint16_dec_eq(UInt16, UInt16) -> Byte
+
+pub fn lean_uint16_dec_le(UInt16, UInt16) -> Byte
+
+pub fn lean_uint16_dec_lt(UInt16, UInt16) -> Byte
+
+pub fn lean_uint16_div(UInt16, UInt16) -> UInt16
+
+pub fn lean_uint16_land(UInt16, UInt16) -> UInt16
+
+pub fn lean_uint16_lor(UInt16, UInt16) -> UInt16
+
+pub fn lean_uint16_mod(UInt16, UInt16) -> UInt16
+
+pub fn lean_uint16_mul(UInt16, UInt16) -> UInt16
+
+pub fn lean_uint16_neg(UInt16) -> UInt16
+
+pub fn lean_uint16_of_nat(Obj) -> UInt16
+
+pub fn lean_uint16_of_nat_mk(Obj) -> UInt16
+
+pub fn lean_uint16_shift_left(UInt16, UInt16) -> UInt16
+
+pub fn lean_uint16_shift_right(UInt16, UInt16) -> UInt16
+
+pub fn lean_uint16_sub(UInt16, UInt16) -> UInt16
+
+pub fn lean_uint16_to_nat(UInt16) -> Obj
+
+pub fn lean_uint16_to_uint32(UInt16) -> UInt32
+
+pub fn lean_uint16_to_uint64(UInt16) -> UInt64
+
+pub fn lean_uint16_to_uint8(UInt16) -> Byte
+
+pub fn lean_uint16_to_usize(UInt16) -> UInt64
+
+pub fn lean_uint16_xor(UInt16, UInt16) -> UInt16
+
+pub fn lean_uint32_add(UInt32, UInt32) -> UInt32
+
+pub fn lean_uint32_complement(UInt32) -> UInt32
+
+pub fn lean_uint32_dec_eq(UInt32, UInt32) -> Byte
+
+pub fn lean_uint32_dec_le(UInt32, UInt32) -> Byte
+
+pub fn lean_uint32_dec_lt(UInt32, UInt32) -> Byte
+
+pub fn lean_uint32_div(UInt32, UInt32) -> UInt32
+
+pub fn lean_uint32_land(UInt32, UInt32) -> UInt32
+
+pub fn lean_uint32_lor(UInt32, UInt32) -> UInt32
+
+pub fn lean_uint32_mod(UInt32, UInt32) -> UInt32
+
+pub fn lean_uint32_mul(UInt32, UInt32) -> UInt32
+
+pub fn lean_uint32_neg(UInt32) -> UInt32
+
+pub fn lean_uint32_of_nat(Obj) -> UInt32
+
+pub fn lean_uint32_of_nat_mk(Obj) -> UInt32
+
+pub fn lean_uint32_shift_left(UInt32, UInt32) -> UInt32
+
+pub fn lean_uint32_shift_right(UInt32, UInt32) -> UInt32
+
+pub fn lean_uint32_sub(UInt32, UInt32) -> UInt32
+
+pub fn lean_uint32_to_nat(UInt32) -> Obj
+
+pub fn lean_uint32_to_uint16(UInt32) -> UInt16
+
+pub fn lean_uint32_to_uint64(UInt32) -> UInt64
+
+pub fn lean_uint32_to_uint8(UInt32) -> Byte
+
+pub fn lean_uint32_to_usize(UInt32) -> UInt64
+
+pub fn lean_uint32_xor(UInt32, UInt32) -> UInt32
+
+pub fn lean_uint64_add(UInt64, UInt64) -> UInt64
+
+pub fn lean_uint64_complement(UInt64) -> UInt64
+
+pub fn lean_uint64_dec_eq(UInt64, UInt64) -> Byte
+
+pub fn lean_uint64_dec_le(UInt64, UInt64) -> Byte
+
+pub fn lean_uint64_dec_lt(UInt64, UInt64) -> Byte
+
+pub fn lean_uint64_div(UInt64, UInt64) -> UInt64
+
+pub fn lean_uint64_land(UInt64, UInt64) -> UInt64
+
+pub fn lean_uint64_lor(UInt64, UInt64) -> UInt64
+
+pub fn lean_uint64_mix_hash(UInt64, UInt64) -> UInt64
+
+pub fn lean_uint64_mod(UInt64, UInt64) -> UInt64
+
+pub fn lean_uint64_mul(UInt64, UInt64) -> UInt64
+
+pub fn lean_uint64_neg(UInt64) -> UInt64
+
+pub fn lean_uint64_of_nat(Obj) -> UInt64
+
+pub fn lean_uint64_of_nat_mk(Obj) -> UInt64
+
+pub fn lean_uint64_shift_left(UInt64, UInt64) -> UInt64
+
+pub fn lean_uint64_shift_right(UInt64, UInt64) -> UInt64
+
+pub fn lean_uint64_sub(UInt64, UInt64) -> UInt64
+
+pub fn lean_uint64_to_nat(UInt64) -> Obj
+
+pub fn lean_uint64_to_uint16(UInt64) -> UInt16
+
+pub fn lean_uint64_to_uint32(UInt64) -> UInt32
+
+pub fn lean_uint64_to_uint8(UInt64) -> Byte
+
+pub fn lean_uint64_to_usize(UInt64) -> UInt64
+
+pub fn lean_uint64_xor(UInt64, UInt64) -> UInt64
+
+pub fn lean_uint8_add(Byte, Byte) -> Byte
+
+pub fn lean_uint8_complement(Byte) -> Byte
+
+pub fn lean_uint8_dec_eq(Byte, Byte) -> Byte
+
+pub fn lean_uint8_dec_le(Byte, Byte) -> Byte
+
+pub fn lean_uint8_dec_lt(Byte, Byte) -> Byte
+
+pub fn lean_uint8_div(Byte, Byte) -> Byte
+
+pub fn lean_uint8_land(Byte, Byte) -> Byte
+
+pub fn lean_uint8_lor(Byte, Byte) -> Byte
+
+pub fn lean_uint8_mod(Byte, Byte) -> Byte
+
+pub fn lean_uint8_mul(Byte, Byte) -> Byte
+
+pub fn lean_uint8_neg(Byte) -> Byte
+
+pub fn lean_uint8_of_nat(Obj) -> Byte
+
+pub fn lean_uint8_of_nat_mk(Obj) -> Byte
+
+pub fn lean_uint8_shift_left(Byte, Byte) -> Byte
+
+pub fn lean_uint8_shift_right(Byte, Byte) -> Byte
+
+pub fn lean_uint8_sub(Byte, Byte) -> Byte
+
+pub fn lean_uint8_to_nat(Byte) -> Obj
+
+pub fn lean_uint8_to_uint16(Byte) -> UInt16
+
+pub fn lean_uint8_to_uint32(Byte) -> UInt32
+
+pub fn lean_uint8_to_uint64(Byte) -> UInt64
+
+pub fn lean_uint8_to_usize(Byte) -> UInt64
+
+pub fn lean_uint8_xor(Byte, Byte) -> Byte
+
+pub fn lean_usize_add(UInt64, UInt64) -> UInt64
+
+pub fn lean_usize_complement(UInt64) -> UInt64
+
+pub fn lean_usize_dec_eq(UInt64, UInt64) -> Byte
+
+pub fn lean_usize_dec_le(UInt64, UInt64) -> Byte
+
+pub fn lean_usize_dec_lt(UInt64, UInt64) -> Byte
+
+pub fn lean_usize_div(UInt64, UInt64) -> UInt64
+
+pub fn lean_usize_land(UInt64, UInt64) -> UInt64
+
+pub fn lean_usize_lor(UInt64, UInt64) -> UInt64
+
+pub fn lean_usize_mod(UInt64, UInt64) -> UInt64
+
+pub fn lean_usize_mul(UInt64, UInt64) -> UInt64
+
+pub fn lean_usize_neg(UInt64) -> UInt64
+
+pub fn lean_usize_of_nat(Obj) -> UInt64
+
+pub fn lean_usize_of_nat_mk(Obj) -> UInt64
+
+pub fn lean_usize_shift_left(UInt64, UInt64) -> UInt64
+
+pub fn lean_usize_shift_right(UInt64, UInt64) -> UInt64
+
+pub fn lean_usize_sub(UInt64, UInt64) -> UInt64
+
+pub fn lean_usize_to_nat(UInt64) -> Obj
+
+pub fn lean_usize_to_uint16(UInt64) -> UInt16
+
+pub fn lean_usize_to_uint32(UInt64) -> UInt32
+
+pub fn lean_usize_to_uint64(UInt64) -> UInt64
+
+pub fn lean_usize_to_uint8(UInt64) -> Byte
+
+pub fn lean_usize_xor(UInt64, UInt64) -> UInt64
+
+pub fn[T] list_in(Array[T], (T) -> Obj) -> Obj
+
+pub fn[T] list_out(Obj, (Obj) -> T) -> Array[T]
+
+pub fn mk_string(String) -> Obj
+
+pub fn nat_in(@bigint.BigInt) -> Obj
+
+pub fn norm(@bigint.BigInt) -> Obj
+
+pub let on_panic : @ref.Ref[(String) -> Unit]
+
+pub fn[T] once(T) -> Once[T]
+
+pub fn[T] option_in(T?, (T) -> Obj) -> Obj
+
+pub fn[T] option_out(Obj, (Obj) -> T) -> T?
+
+pub fn pap(Int32, (FixedArray[Obj]) -> Obj, FixedArray[Obj]) -> Obj
+
+pub fn persist(Obj) -> Obj
+
+pub fn proj(Obj, Int32) -> Obj
+
+pub fn reset(Obj, Int32) -> Obj
+
+pub fn[T, E] result_in(Result[T, E], (T) -> Obj, (E) -> Obj) -> Obj
+
+pub fn[T, E] result_out(Obj, (Obj) -> T, (Obj) -> E) -> Result[T, E]
+
+pub fn reuse(Obj, Int32, Int32, Int32) -> Obj
+
+pub fn scalar(Int64) -> Obj
+
+pub fn set(Obj, Int32, Obj) -> Unit
+
+pub fn set_tag(Obj, Int32) -> Unit
+
+pub fn sget_f64(Obj, Int32, Int32) -> Double
+
+pub fn sget_u16(Obj, Int32, Int32) -> UInt16
+
+pub fn sget_u32(Obj, Int32, Int32) -> UInt32
+
+pub fn sget_u64(Obj, Int32, Int32) -> UInt64
+
+pub fn sget_u8(Obj, Int32, Int32) -> Byte
+
+pub fn sset_f64(Obj, Int32, Int32, Double) -> Unit
+
+pub fn sset_u16(Obj, Int32, Int32, UInt16) -> Unit
+
+pub fn sset_u32(Obj, Int32, Int32, UInt32) -> Unit
+
+pub fn sset_u64(Obj, Int32, Int32, UInt64) -> Unit
+
+pub fn sset_u8(Obj, Int32, Int32, Byte) -> Unit
+
+pub fn string_in(String) -> Obj
+
+pub fn tag(Obj) -> Int32
+
+pub fn to_big(Obj) -> @bigint.BigInt
+
+pub fn to_string(Obj) -> String
+
+pub fn unbox_f64(Obj) -> Double
+
+pub fn unbox_u16(Obj) -> UInt16
+
+pub fn unbox_u32(Obj) -> UInt32
+
+pub fn unbox_u64(Obj) -> UInt64
+
+pub fn unbox_u8(Obj) -> Byte
+
+pub fn[T] unreach() -> T
+
+// Errors
+
+// Types and methods
+pub(all) enum Obj {
+  Scalar(Int64)
+  Big(@bigint.BigInt)
+  U64(UInt64)
+  F64(Double)
+  Ctor(mut rc~ : Int32, mut tag~ : Int32, mut low~ : UInt64, objs~ : FixedArray[Obj], sc~ : FixedArray[Byte])
+  Arr(mut rc~ : Int32, data~ : Array[Obj])
+  Str(mut rc~ : Int32, mut data~ : FixedArray[Byte], mut size~ : Int32, mut len~ : Int32)
+  Clo(mut rc~ : Int32, arity~ : Int32, fun~ : (FixedArray[Obj]) -> Obj, args~ : FixedArray[Obj])
+}
+
+type Once[T]
+pub fn[T] Once::get(Self[T], () -> T) -> T
+
+// Type aliases
+
+// Traits

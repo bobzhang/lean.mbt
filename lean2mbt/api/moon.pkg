@@ -1,0 +1,4 @@
+import {
+  "bobzhang/lean/lean2mbt/generated",
+  "bobzhang/lean/lean2mbt/generated_names" @names,
+} for "test"

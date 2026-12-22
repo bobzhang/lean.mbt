@@ -30,6 +30,11 @@ v4.35.0, formerly `leanprover/lean4export`). See [ROADMAP.md](ROADMAP.md) for
 status and deliberate differences from upstream; the upstream sources are
 expected in `.repos/lean` (a shallow clone of `leanprover/lean4`).
 
+## Lean to MoonBit
+
+[lean2mbt](lean2mbt/README.md) is a separate prototype in this repository: it translates
+functions that are written and proved in Lean 4 to MoonBit packages.
+
 ## License
 
 Apache-2.0, see [LICENSE](LICENSE). The kernel is ported from Lean 4's C++

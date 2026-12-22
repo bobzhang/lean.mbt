@@ -1,0 +1,18 @@
+name = "lean2mbt"
+defaultTargets = ["lean2mbt", "Examples", "oracle"]
+
+[[lean_lib]]
+name = "Lean2Mbt"
+
+[[lean_lib]]
+name = "Examples"
+roots = ["Examples", "Examples.Refused", "Examples.Names"]
+
+[[lean_exe]]
+name = "lean2mbt"
+root = "Main"
+supportInterpreter = true
+
+[[lean_exe]]
+name = "oracle"
+root = "Oracle"
