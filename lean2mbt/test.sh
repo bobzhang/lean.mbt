@@ -15,9 +15,9 @@ seeds=${*:-1 2 3 12345}
 targets="native wasm-gc js wasm"
 fail() { echo "FAIL $1"; touch "$tmp/failed"; }
 
-cat generated/generated.mbt generated_names/generated.mbt generated_limited/generated.mbt > "$tmp/committed.mbt"
+cat generated/generated.mbt generated_names/generated.mbt generated_limited/generated.mbt demo/verified/generated.mbt > "$tmp/committed.mbt"
 ./examples.sh > "$tmp/build.txt" 2>&1 < /dev/null || { cat "$tmp/build.txt"; exit 1; }
-cat generated/generated.mbt generated_names/generated.mbt generated_limited/generated.mbt > "$tmp/current.mbt"
+cat generated/generated.mbt generated_names/generated.mbt generated_limited/generated.mbt demo/verified/generated.mbt > "$tmp/current.mbt"
 if cmp -s "$tmp/committed.mbt" "$tmp/current.mbt"; then echo "ok   generated code is up to date"
 else fail "generated code was out of date and has been rewritten"; fi
 

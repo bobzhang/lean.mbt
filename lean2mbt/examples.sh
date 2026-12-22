@@ -24,5 +24,9 @@ LEAN_PATH=.lake/build/lib/lean .lake/build/bin/lean2mbt --limit-depth --runtime-
   Deep.wideSum Deep.composed Deep.towerSum Deep.roseValue Deep.roseTower Deep.countdownFrom Deep.ping \
   Deep.addUp Deep.usesConstant Deep.looped Deep.deepReport \
   Examples.insertionSort Examples.parity Examples.Expr.eval Examples.Tree.insertKey Examples.Tree.keys
+# The web page in demo/.
+LEAN_PATH=.lake/build/lib/lean .lake/build/bin/lean2mbt --limit-depth --runtime-package bobzhang/lean/lean2mbt/runtime --out demo/verified Examples.Web \
+  Examples.insertionSort Demo.build Demo.lookup Demo.size Examples.Tree.depth \
+  Demo.parse Demo.Term.value Demo.Term.compile Demo.run Demo.trace
 cd ..
-moon fmt lean2mbt/generated lean2mbt/generated_names lean2mbt/generated_limited
+moon fmt lean2mbt/generated lean2mbt/generated_names lean2mbt/generated_limited lean2mbt/demo/verified

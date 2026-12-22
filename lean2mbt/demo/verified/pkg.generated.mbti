@@ -1,0 +1,65 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/lean/lean2mbt/demo/verified"
+
+import {
+  "bobzhang/lean/lean2mbt/runtime",
+  "moonbitlang/core/bigint",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn build(Array[(@bigint.BigInt, String)]) -> Tree raise @runtime.CallError
+
+pub fn compile(Term) -> Array[Instr] raise @runtime.CallError
+
+pub fn depth(Tree) -> @bigint.BigInt raise @runtime.CallError
+
+pub fn insertion_sort(Array[@bigint.BigInt]) -> Array[@bigint.BigInt] raise @runtime.CallError
+
+pub fn lookup(Tree, @bigint.BigInt) -> String? raise @runtime.CallError
+
+pub fn parse(String) -> Result[Term, String] raise @runtime.CallError
+
+pub fn run(Array[Instr], Array[@bigint.BigInt]) -> Array[@bigint.BigInt]? raise @runtime.CallError
+
+pub fn size(Tree) -> @bigint.BigInt raise @runtime.CallError
+
+pub fn trace(Array[Instr], Array[@bigint.BigInt]) -> Array[Array[@bigint.BigInt]] raise @runtime.CallError
+
+pub fn value(Term) -> @bigint.BigInt raise @runtime.CallError
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Color {
+  Red
+  Black
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Instr {
+  Push(n~ : @bigint.BigInt)
+  Add
+  Sub
+  Mul
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Term {
+  Num(n~ : @bigint.BigInt)
+  Add(a~ : Term, b~ : Term)
+  Sub(a~ : Term, b~ : Term)
+  Mul(a~ : Term, b~ : Term)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Tree {
+  Leaf
+  Node(color~ : Color, left~ : Tree, key~ : @bigint.BigInt, value~ : String, right~ : Tree)
+}
+
+// Type aliases
+pub using @runtime {type CallError}
+
+// Traits

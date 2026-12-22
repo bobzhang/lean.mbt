@@ -35,7 +35,7 @@ expected in `.repos/lean` (a shallow clone of `leanprover/lean4`).
 ## Lean to MoonBit
 
 [lean2mbt](lean2mbt/README.md) is a separate prototype in this repository: it translates
-functions that are written and proved in Lean 4 to MoonBit packages.
+functions that are written and proved in Lean 4 to MoonBit packages. The [web demo](https://bobzhang.github.io/lean.mbt/) shows some of them.
 
 ## License
 

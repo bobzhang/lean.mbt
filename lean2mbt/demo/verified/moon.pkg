@@ -1,0 +1,5 @@
+import {
+  "bobzhang/lean/lean2mbt/runtime" @rt,
+}
+
+warnings = "-a"

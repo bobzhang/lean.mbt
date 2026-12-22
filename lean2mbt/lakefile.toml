@@ -19,7 +19,7 @@ needs = ["runtime", "toolchain"]
 
 [[lean_lib]]
 name = "Examples"
-roots = ["Examples", "Examples.Refused", "Examples.Names", "Examples.Trust", "Examples.TrustModule", "Examples.TrustLibrary", "Examples.Deep"]
+roots = ["Examples", "Examples.Refused", "Examples.Names", "Examples.Trust", "Examples.TrustModule", "Examples.TrustLibrary", "Examples.Deep", "Examples.Web"]
 
 [[lean_exe]]
 name = "lean2mbt"

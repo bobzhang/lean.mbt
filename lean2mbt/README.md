@@ -15,6 +15,9 @@ theorem insertionSort_sorted (xs) : (insertionSort xs).Pairwise (· ≤ ·) := .
 @generated.insertion_sort([3N, 1N, 2N]) // [1N, 2N, 3N]
 ```
 
+The [web demo](https://bobzhang.github.io/lean.mbt/) runs three programs that were proved correct in
+Lean in the browser, as WebAssembly GC.
+
 ## Use
 
 Your Lean project has to use exactly the Lean version in [`lean-toolchain`](lean-toolchain), and
@@ -24,7 +27,7 @@ Your Lean project has to use exactly the Lean version in [`lean-toolchain`](lean
 [[require]]
 name = "lean2mbt"
 git = "https://github.com/bobzhang/lean.mbt"
-rev = "main" # or better a commit
+rev = "v0.2.0"
 subDir = "lean2mbt"
 ```
 
@@ -91,6 +94,14 @@ Run these in this directory.
 ./examples.sh       # builds the examples and translates them into generated*/
 ./test.sh           # compares them with native Lean on native, wasm-gc, js and wasm
 ./install_test.sh   # uses the translator from a new project; also part of test.sh
+```
+
+The web demo is in `demo/`, and its programs and proofs are in `Examples/Web.lean`. This builds and
+tests it, with Node.js 24 or newer; every push to `main` publishes it:
+
+```sh
+node demo/build.mjs ../_build/site && node demo/test.mjs ../_build/site
+python3 -m http.server --directory ../_build/site
 ```
 
 CI runs `test.sh` on Linux and macOS for every push, with one more seed that changes each time.

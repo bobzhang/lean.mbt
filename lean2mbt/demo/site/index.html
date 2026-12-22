@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proved in Lean, running in your browser</title>
+<meta name="description" content="Three programs proved correct in Lean 4, translated to MoonBit and compiled to WebAssembly GC. Try to break their theorems.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 8 7 23M16 8l9 15' stroke='%23888' stroke-width='3'/%3E%3Ccircle cx='16' cy='8' r='6' fill='%23222'/%3E%3Ccircle cx='7' cy='24' r='6' fill='%23c8102e'/%3E%3Ccircle cx='25' cy='24' r='6' fill='%23c8102e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <p class="name"><a href="https://github.com/bobzhang/lean.mbt/tree/main/lean2mbt">lean2mbt</a></p>
+  <h1>Proved in&nbsp;Lean, <br>running in&nbsp;your&nbsp;browser</h1>
+  <p class="lead">These three programs were written and proved correct in Lean 4, translated to MoonBit, and compiled to <span id="bytes">a small file</span> of WebAssembly&nbsp;GC. Each theorem holds for every input. Try to find one that breaks it.</p>
+  <p id="unsupported" class="notice" hidden></p>
+</header>
+
+<main>
+<section aria-labelledby="sort-title">
+  <div class="claim">
+    <h2 id="sort-title">Sorting never loses a number</h2>
+    <p>The output has exactly the elements of the input, and every element is at most as large as the ones after it.</p>
+    <pre class="theorem"><code><!-- lean Examples/Sort.lean statement insertionSort_perm --></code></pre>
+    <pre class="theorem"><code><!-- lean Examples/Sort.lean statement insertionSort_sorted --></code></pre>
+    <details><summary>The program that was proved</summary>
+      <pre><code><!-- lean Examples/Sort.lean whole insert -->
+
+<!-- lean Examples/Sort.lean whole insertionSort --></code></pre></details>
+  </div>
+  <form class="live" id="sort">
+    <label for="numbers">Whole numbers, of any size</label>
+    <textarea id="numbers" rows="3" spellcheck="false">31, 4, 15, 92, 65, 35, 8, 97, 93, 23, 84, 62</textarea>
+    <p class="tries">
+      <button type="button" data-try="random">300 random numbers</button>
+      <button type="button" data-try="huge">Huge numbers</button>
+      <button type="button" data-try="negative">A negative number</button>
+      <button type="button" data-try="many">3,000 numbers</button>
+    </p>
+    <div class="bars" id="bars" aria-hidden="true"></div>
+    <output id="sorted" for="numbers"></output>
+    <p class="check" id="sort-check" role="status"></p>
+  </form>
+</section>
+
+<section aria-labelledby="tree-title">
+  <div class="claim">
+    <h2 id="tree-title">The tree always stays shallow</h2>
+    <p>Whatever order the keys arrive in, a tree of <i>n</i> keys is never deeper than 2&nbsp;log₂(<i>n</i>&nbsp;+&nbsp;1). And a lookup always returns the value stored last.</p>
+    <pre class="theorem"><code><!-- lean Examples/Web.lean statement depth_build --></code></pre>
+    <pre class="theorem"><code><!-- lean Examples/Web.lean statement lookup_build --></code></pre>
+    <details><summary>The program that was proved</summary>
+      <pre><code><!-- lean Examples/Tree.lean whole balance -->
+
+<!-- lean Examples/Tree.lean whole ins -->
+
+<!-- lean Examples/Web.lean whole build --></code></pre></details>
+  </div>
+  <form class="live" id="tree">
+    <div class="fields">
+      <div><label for="key">Key</label><input id="key" inputmode="numeric" autocomplete="off" value="20"></div>
+      <div><label for="value">Value</label><input id="value" autocomplete="off" value="moon"></div>
+      <button type="submit">Store</button>
+      <button type="button" id="look">Look up</button>
+    </div>
+    <p class="tries">
+      <button type="button" data-try="ascending">Store 31 keys in ascending order</button>
+      <button type="button" data-try="shuffled">Store 20 random keys</button>
+      <button type="button" data-try="clear">Clear</button>
+    </p>
+    <div class="canvas" id="drawing" tabindex="0" role="group" aria-label="Drawing of the tree"></div>
+    <p class="check" id="tree-check" role="status"></p>
+    <p class="found" id="found" role="status"></p>
+  </form>
+</section>
+
+<section aria-labelledby="calc-title">
+  <div class="claim">
+    <h2 id="calc-title">The compiler never changes the answer</h2>
+    <p>An expression is compiled to a program for a stack machine. Running that program never gets stuck, and leaves exactly the value of the expression.</p>
+    <pre class="theorem"><code><!-- lean Examples/Web.lean statement run_compile --></code></pre>
+    <details><summary>The program that was proved</summary>
+      <pre><code><!-- lean Examples/Web.lean whole Term.value -->
+
+<!-- lean Examples/Web.lean whole Term.compile -->
+
+<!-- lean Examples/Web.lean whole step -->
+
+<!-- lean Examples/Web.lean whole run --></code></pre></details>
+    <p class="aside">Reading the text is ordinary Lean code without a proof. The theorem starts from the expression that was read.</p>
+  </div>
+  <form class="live" id="calc">
+    <label for="expression">Expression with + − * and parentheses</label>
+    <input id="expression" autocomplete="off" spellcheck="false" value="2 * (3 + 4) - 10 * 10">
+    <p class="tries">
+      <button type="button" data-try="big">Big numbers</button>
+      <button type="button" data-try="open">A missing parenthesis</button>
+      <button type="button" data-try="deep">3,000 nested parentheses</button>
+    </p>
+    <div class="canvas"><table id="steps"><thead><tr><th scope="col">Instruction</th><th scope="col">Stack afterwards</th></tr></thead><tbody></tbody></table></div>
+    <p class="check" id="calc-check" role="status"></p>
+  </form>
+</section>
+
+<section class="fine" aria-labelledby="trust-title">
+  <h2 id="trust-title">What is proved, and what is not</h2>
+  <div>
+    <p>Lean's kernel has checked the theorems above, about the Lean programs. The translation to MoonBit is not proved. It is tested: on every change, tens of thousands of lines of output are compared with native Lean on four backends.</p>
+    <p>MoonBit callers can pass values that Lean does not have, such as a negative natural number, or input that needs a very deep recursion. Both are reported as an error, and nothing else stops working.</p>
+    <p>The checks under each result are made by this page in JavaScript, separately from the translated code.</p>
+    <p><a href="https://github.com/bobzhang/lean.mbt/tree/main/lean2mbt#use">Translate your own functions</a> or read the <a href="https://github.com/bobzhang/lean.mbt/blob/main/lean2mbt/Examples/Web.lean">complete proofs</a>.</p>
+  </div>
+</section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
