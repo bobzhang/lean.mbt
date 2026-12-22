@@ -1,5 +1,7 @@
 # lean.mbt
 
+[![CI](https://github.com/bobzhang/lean.mbt/actions/workflows/ci.yml/badge.svg)](https://github.com/bobzhang/lean.mbt/actions/workflows/ci.yml)
+
 A port of the Lean 4 kernel (type checker) to MoonBit, for wasm, wasm-gc, js
 and native. It re-checks declarations exported from real Lean.
 

@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly, with the newest MoonBit, which is what most users have.
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      moonbit:
+        description: MoonBit version
+        default: latest
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The formatter and the generated interfaces can change with the version, so it is fixed.
+  # `version` in ~/.moon/lib/core/moon.mod is the one that is installed.
+  MOONBIT_VERSION: ${{ inputs.moonbit || github.event_name == 'schedule' && 'latest' || '1.0.0-rc2+ca74ebe6d' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  moonbit:
+    name: MoonBit (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install MoonBit
+        run: |
+          curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - run: moon version --all
+      - run: moon update
+      - run: moon check --target all
+      - run: moon test --target all
+      - name: Formatting
+        run: moon fmt --check
+      - name: Generated interfaces are up to date
+        run: moon info && git diff --exit-code
+
+  lean2mbt:
+    name: lean2mbt (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install MoonBit
+        run: |
+          curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Install Lean
+        run: |
+          curl -fsSL --retry 3 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: moon version --all && moon update
+      # The first build downloads the version of Lean in lean-toolchain.
+      - run: lake build
+        working-directory: lean2mbt
+      # Besides the usual seeds, every run tries one that no other run has tried.
+      - run: ./test.sh 1 2 3 12345 "$((1000000 + GITHUB_RUN_NUMBER))"
+        working-directory: lean2mbt

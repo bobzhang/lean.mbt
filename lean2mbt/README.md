@@ -63,6 +63,10 @@ Run these in this directory.
 ./install_test.sh   # uses the translator from a new project; also part of test.sh
 ```
 
+CI runs `test.sh` on Linux and macOS for every push, with one more seed that changes each time.
+To repeat a failure, pass the seeds that its log shows. The MoonBit version is fixed in
+`.github/workflows/ci.yml`; a weekly run uses the newest one.
+
 ## How it works
 
 - `Lean2Mbt/Emit.lean` reads the compiler's last intermediate form, in which types and proofs

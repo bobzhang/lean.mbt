@@ -30,7 +30,9 @@ for t in $targets; do
   (
     # shellcheck disable=SC2086
     moon run lean2mbt/check --target "$t" --release -- $seeds > "$tmp/got.$t" 2> "$tmp/err.$t"
-    if cmp -s "$tmp/want.txt" "$tmp/got.$t"; then echo "ok   $t: $(wc -l < "$tmp/got.$t" | tr -d ' ') lines equal native Lean"
+    code=$?
+    if [ $code != 0 ]; then fail "$t ended with status $code"; tail -5 "$tmp/err.$t"
+    elif cmp -s "$tmp/want.txt" "$tmp/got.$t"; then echo "ok   $t: $(wc -l < "$tmp/got.$t" | tr -d ' ') lines equal native Lean"
     else fail "$t differs from native Lean"; diff "$tmp/want.txt" "$tmp/got.$t" | head -4 | cut -c1-300; tail -5 "$tmp/err.$t"; fi
   ) &
 done
