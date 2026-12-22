@@ -1,0 +1,21 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/lean/lean2mbt/demo/regex"
+
+import {
+  "bobzhang/lean/lean2mbt/runtime",
+  "moonbitlang/core/bigint",
+}
+
+// Values
+pub fn report(UInt64, @bigint.BigInt) -> Array[String] raise @runtime.CallError
+
+pub fn search(String, String, Bool) -> Result[Array[Array[(@bigint.BigInt, @bigint.BigInt)?]], String] raise @runtime.CallError
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @runtime {type CallError}
+
+// Traits

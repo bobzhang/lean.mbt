@@ -82,3 +82,5 @@ jobs:
       # Besides the usual seeds, every run tries one that no other run has tried.
       - run: ./test.sh 1 2 3 12345 "$((1000000 + GITHUB_RUN_NUMBER))"
         working-directory: lean2mbt
+      - run: ./regex/test.sh 1 2 "$((1000000 + GITHUB_RUN_NUMBER))"
+        working-directory: lean2mbt

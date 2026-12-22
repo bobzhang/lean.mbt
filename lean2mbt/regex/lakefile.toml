@@ -1,0 +1,16 @@
+name = "regex-demo"
+
+[[require]]
+name = "lean2mbt"
+path = ".."
+
+[[lean_lib]]
+name = "Regex"
+srcDir = "vendor"
+
+[[lean_lib]]
+name = "RegexDemo"
+
+[[lean_exe]]
+name = "regexOracle"
+root = "RegexOracle"

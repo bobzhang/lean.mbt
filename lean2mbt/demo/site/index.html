@@ -11,7 +11,7 @@
 </head>
 <body>
 <header>
-  <p class="name"><a href="https://github.com/bobzhang/lean.mbt/tree/main/lean2mbt">lean2mbt</a></p>
+  <nav><a href="https://github.com/bobzhang/lean.mbt/tree/main/lean2mbt">lean2mbt</a> <a href="regex.html">Regex tester</a></nav>
   <h1>Proved in&nbsp;Lean, <br>running in&nbsp;your&nbsp;browser</h1>
   <p class="lead">These three programs were written and proved correct in Lean 4, translated to MoonBit, and compiled to <span id="bytes">a small file</span> of WebAssembly&nbsp;GC. Each theorem holds for every input. Try to find one that breaks it.</p>
   <p id="unsupported" class="notice" hidden></p>
@@ -109,6 +109,7 @@
     <p>Lean's kernel has checked the theorems above, about the Lean programs. The translation to MoonBit is not proved. It is tested: on every change, tens of thousands of lines of output are compared with native Lean on four backends.</p>
     <p>MoonBit callers can pass values that Lean does not have, such as a negative natural number, or input that needs a very deep recursion. Both are reported as an error, and nothing else stops working.</p>
     <p>The checks under each result are made by this page in JavaScript, separately from the translated code.</p>
+    <p>A larger example is <a href="regex.html">a verified regex engine</a>, translated from an existing Lean project.</p>
     <p><a href="https://github.com/bobzhang/lean.mbt/tree/main/lean2mbt#use">Translate your own functions</a> or read the <a href="https://github.com/bobzhang/lean.mbt/blob/main/lean2mbt/Examples/Web.lean">complete proofs</a>.</p>
   </div>
 </section>

@@ -1,0 +1,7 @@
+import {
+  "bobzhang/lean/lean2mbt/demo/regex",
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
+}
+
+pkgtype(kind: "executable")

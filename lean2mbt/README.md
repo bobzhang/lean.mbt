@@ -16,7 +16,9 @@ theorem insertionSort_sorted (xs) : (insertionSort xs).Pairwise (· ≤ ·) := .
 ```
 
 The [web demo](https://bobzhang.github.io/lean.mbt/) runs three programs that were proved correct in
-Lean in the browser, as WebAssembly GC.
+Lean in the browser, as WebAssembly GC. The [regex tester](https://bobzhang.github.io/lean.mbt/regex.html)
+runs [lean-regex](https://github.com/pandaman64/lean-regex), an existing Lean project of 4,800 lines
+that others have written and proved.
 
 ## Use
 
@@ -96,8 +98,10 @@ Run these in this directory.
 ./install_test.sh   # uses the translator from a new project; also part of test.sh
 ```
 
-The web demo is in `demo/`, and its programs and proofs are in `Examples/Web.lean`. This builds and
-tests it, with Node.js 24 or newer; every push to `main` publishes it:
+The web demo is in `demo/`, and its programs and proofs are in `Examples/Web.lean`. The regex engine is
+a Lean project of its own in `regex/`, with a copy of lean-regex in `regex/vendor`. After a change
+run `regex/translate.sh`; `regex/test.sh` compares it with native Lean, and CI runs that too. This builds the
+pages and tests them, with Node.js 24 or newer; every push to `main` publishes them:
 
 ```sh
 node demo/build.mjs ../_build/site && node demo/test.mjs ../_build/site

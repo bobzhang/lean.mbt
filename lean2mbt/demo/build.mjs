@@ -1,6 +1,6 @@
 // Builds the web page into the directory given as the argument:
 //   node build.mjs DIR
-// It compiles the module, and copies the Lean code that the page shows from the files that were
+// It compiles the modules, and copies the Lean code that the page shows from the files that were
 // proved, so that the two can not differ.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -34,7 +34,9 @@ const page = readFileSync(join(here, "site/index.html"), "utf8").replace(
 );
 if (page.includes("<!-- lean")) throw new Error("a placeholder was not replaced");
 writeFileSync(join(out, "index.html"), page);
-for (const f of ["style.css", "app.js"]) copyFileSync(join(here, "site", f), join(out, f));
+for (const f of ["style.css", "app.js", "regex.html", "regex.js", "regex-worker.js", "browser-worker.js"]) copyFileSync(join(here, "site", f), join(out, f));
 
-execFileSync("moon", ["build", "--target", "wasm-gc", "--release", "lean2mbt/demo/web"], { cwd: root, stdio: "inherit" });
-copyFileSync(join(root, "_build/wasm-gc/release/build/lean2mbt/demo/web/web.wasm"), join(out, "demo.wasm"));
+for (const [name, target] of [["web", "demo.wasm"], ["regexweb", "regex.wasm"]]) {
+  execFileSync("moon", ["build", "--target", "wasm-gc", "--release", `lean2mbt/demo/${name}`], { cwd: root, stdio: "inherit" });
+  copyFileSync(join(root, `_build/wasm-gc/release/build/lean2mbt/demo/${name}/${name}.wasm`), join(out, target));
+}

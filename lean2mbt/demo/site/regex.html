@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A verified regex engine in your browser</title>
+<meta name="description" content="Test regular expressions with lean-regex, an engine proved correct in Lean 4, translated to MoonBit and compiled to WebAssembly GC.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 8 7 23M16 8l9 15' stroke='%23888' stroke-width='3'/%3E%3Ccircle cx='16' cy='8' r='6' fill='%23222'/%3E%3Ccircle cx='7' cy='24' r='6' fill='%23c8102e'/%3E%3Ccircle cx='25' cy='24' r='6' fill='%23c8102e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <nav><a href="https://github.com/bobzhang/lean.mbt/tree/main/lean2mbt">lean2mbt</a> <a href="./">Proved programs</a></nav>
+  <h1>A verified regex engine in&nbsp;your&nbsp;browser</h1>
+  <p class="lead">This tester runs <a href="https://github.com/pandaman64/lean-regex">lean-regex</a>, whose search is proved correct in Lean&nbsp;4. lean2mbt has translated it to MoonBit, which compiles it to <span id="bytes">a small file</span> of WebAssembly&nbsp;GC.</p>
+  <p id="unsupported" class="notice" hidden></p>
+</header>
+
+<main>
+<form class="live" id="tester">
+  <label for="pattern">Pattern</label>
+  <input id="pattern" autocomplete="off" autocapitalize="off" spellcheck="false" value="(\d{4})-(\d{2})-(\d{2})">
+  <label for="text">Text</label>
+  <textarea id="text" rows="5" spellcheck="false">Lean 4 was first released on 2021-01-04.
+Its first stable version, 4.0.0, followed on 2023-09-08.</textarea>
+  <p class="tries">
+    <button type="button" data-try="dates">Dates</button>
+    <button type="button" data-try="words">Unicode</button>
+    <button type="button" data-try="fold">Ignore case</button>
+    <button type="button" data-try="sets">Sets of characters</button>
+    <button type="button" data-try="explosive">An explosive pattern</button>
+    <button type="button" data-try="invalid">A mistake</button>
+  </p>
+  <output id="marked" for="pattern text"></output>
+  <p class="check" id="status" role="status"></p>
+  <p class="found" id="second" role="status"></p>
+  <p class="found" id="browser" role="status"></p>
+  <div class="canvas" id="table" hidden tabindex="0" role="group" aria-label="Matches and their groups"><table id="groups"><thead></thead><tbody></tbody></table></div>
+</form>
+
+<section class="fine" aria-labelledby="proved-title">
+  <h2 id="proved-title">What is proved, and what is not</h2>
+  <div>
+    <p>The authors of lean-regex proved in Lean that a match it reports is one according to the rules for regular expressions, together with its groups, and that there is no match if it reports none. <a href="https://github.com/pandaman64/lean-regex/blob/94d147ce899f598322aa339d1bf4099487801901/correctness/RegexCorrectness/Regex/Basic.lean">These are the theorems</a>.</p>
+    <p>The proofs start from the parsed pattern: that the parser reads a pattern the way you mean it is not proved. They were checked for the original code. The copy used here differs in four small places, so that it compiles with a newer version of Lean.</p>
+    <p>The translation to MoonBit is tested, not proved. On every change, the output for thousands of random patterns is compared with native Lean on four backends.</p>
+  </div>
+</section>
+<section class="fine" aria-labelledby="syntax-title">
+  <h2 id="syntax-title">What you can write</h2>
+  <div>
+    <p>Characters and <code>.</code>, sets such as <code>[a-z_]</code> and <code>[^0-9]</code>, <code>\d</code> <code>\w</code> <code>\s</code> and their opposites, <code>^</code> <code>$</code> <code>\b</code> <code>\B</code>, groups <code>( )</code> and <code>(?: )</code>, <code>|</code>, and <code>*</code> <code>+</code> <code>?</code> <code>{2,5}</code>, also lazy as in <code>*?</code>. <code>(?i)</code> ignores case.</p>
+    <p>There are no references such as <code>\1</code> and no lookahead. In return, the time does not grow exponentially with the length of the text, as it does in many other engines for the explosive pattern above. The page stops a search after three seconds.</p>
+  </div>
+</section>
+</main>
+<script type="module" src="regex.js"></script>
+</body>
+</html>

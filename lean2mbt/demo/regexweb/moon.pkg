@@ -1,0 +1,14 @@
+import {
+  "bobzhang/lean/lean2mbt/demo/regex",
+}
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: {
+    "wasm-gc": {
+      "use-js-builtin-string": true,
+      "imported-string-constants": "_",
+    },
+  },
+)

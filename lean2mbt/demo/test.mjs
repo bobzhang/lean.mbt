@@ -1,13 +1,16 @@
-// Tests the module of a built page: node test.mjs DIR
+// Tests the modules of the built pages: node test.mjs DIR
 // The expected results are computed here, without the translated code.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const bytes = readFileSync(join(process.argv[2], "demo.wasm"));
-const { instance } = await WebAssembly.instantiate(bytes, {}, { builtins: ["js-string"], importedStringConstants: "_" });
-instance.exports._start?.();
-const call = (name, ...args) => JSON.parse(instance.exports[name](...args));
+async function load(file) {
+  const bytes = readFileSync(join(process.argv[2], file));
+  const { instance } = await WebAssembly.instantiate(bytes, { console }, { builtins: ["js-string"], importedStringConstants: "_" });
+  instance.exports._start?.();
+  return (name, ...args) => JSON.parse(instance.exports[name](...args));
+}
+const call = await load("demo.wasm");
 
 let seed = 7;
 const random = n => (seed = (seed * 48271) % 2147483647) % n;
@@ -76,3 +79,46 @@ for (let i = 0; i < 3; i++) {
 }
 assert.deepEqual(call("sort", "2 1").output, ["1", "2"]);
 console.log("ok   the module of the page");
+
+// The regex engine, compared with the one of JavaScript.
+const regex = await load("regex.wasm");
+const found = (pattern, text, engine) => regex("search", pattern, text, engine);
+const pick = xs => xs[random(xs.length)];
+/** Patterns that both understand in the same way: no loop has a body that matches the empty text. */
+const pattern = level => {
+  if (level === 0) return pick(["a", "b", "c", "é", "😀", "[ab]", "[^a]", "[b-d]", "\\d", "[\\d_]", "ab", "."]);
+  const inner = pattern(level - 1);
+  return pick([
+    () => inner + pattern(level - 1),
+    () => `(${inner}|${pattern(level - 1)})`,
+    () => `(?:${inner}|${pattern(level - 1)})`,
+    () => `(${inner})${pick(["+", "{2}", "{1,3}", "+?", "{1,2}?"])}`,
+    () => `${inner}(?:${pattern(0)})${pick(["*", "?", "*?", "??"])}`,
+    () => `\\b${inner}`,
+    () => `${inner}$`,
+  ])();
+};
+// The random numbers are always the same, which matters: some patterns take JavaScript 20 seconds.
+let matched = 0;
+for (let round = 0; round < 1000; round++) {
+  const p = pattern(1 + random(4));
+  const text = Array.from({ length: random(30) }, () => pick(["a", "a", "b", "b", "c", "d", "é", "😀", "1", "_", " "])).join("");
+  // In JavaScript \b only knows ASCII letters.
+  if (p.includes("\\b") && text.includes("é")) continue;
+  const expected = [...text.matchAll(new RegExp(p, "gu"))].map(m => [m.index, m.index + m[0].length]);
+  for (const engine of [0, 1]) {
+    const r = found(p, text, engine);
+    assert.deepEqual(r.matches?.map(groups => groups[0]), expected, `${p} in ${JSON.stringify(text)}`);
+  }
+  if (expected.length > 0) matched++;
+}
+assert(matched > 300);
+assert.deepEqual(found("(é)|(😀)(b)?", "aé😀b😀", 0).matches, [
+  [[1, 2], [1, 2], null, null], [[2, 5], null, [2, 4], [4, 5]], [[5, 7], null, [5, 7], null],
+]);
+assert.deepEqual(found("(a*)*b", "a".repeat(2000), 0), { matches: [] });
+assert.deepEqual(found("(a", "a", 0).by, "pattern");
+assert.deepEqual(found("a", "\ud800", 0).by, "types");
+for (let i = 0; i < 3; i++) assert.deepEqual(found("(".repeat(5000) + ")".repeat(5000), "a", 0).by, "depth");
+assert.deepEqual(found("a", "ba", 1).matches, [[[1, 2]]]);
+console.log("ok   the module of the regex page");

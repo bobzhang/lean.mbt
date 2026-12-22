@@ -1,0 +1,198 @@
+module
+
+public import Regex.Data.Anchor
+public import Regex.Data.Classes
+public import Lean.ToExpr
+
+public section
+
+namespace Regex.NFA
+
+inductive Node where
+  | done
+  | fail
+  | epsilon (next : Nat)
+  | anchor (anchor : Regex.Data.Anchor) (next : Nat)
+  | char (c : Char) (next : Nat)
+  | split (next₁ next₂ : Nat)
+  | save (offset : Nat) (next : Nat)
+  -- TODO: use an efficient representation
+  | sparse (cs : Regex.Data.Classes) (next : Nat)
+deriving Repr, DecidableEq, Inhabited, Lean.ToExpr
+
+@[inline, always_inline]
+def Node.isDone (n : Node) : Bool :=
+  match n with
+  | .done => true
+  | _ => false
+
+@[simp, grind =]
+theorem Node.isDone_def {n : Node} : n.isDone = decide (n = .done) := by
+  grind [isDone]
+
+@[expose, grind =]
+def Node.inBounds (n : Node) (size : Nat) : Prop :=
+  match n with
+  | .done => True
+  | .fail => True
+  | .epsilon next => next < size
+  | .anchor _ next => next < size
+  | .char _ next => next < size
+  | .split next₁ next₂ => next₁ < size ∧ next₂ < size
+  | .save _ next => next < size
+  | .sparse _ next => next < size
+
+@[simp]
+theorem Node.inBounds.done {size : Nat} : Node.done.inBounds size := by
+  simp [inBounds]
+
+@[simp]
+theorem Node.inBounds.fail {size : Nat} : Node.fail.inBounds size := by
+  simp [inBounds]
+
+@[simp]
+theorem Node.inBounds.epsilon_iff {size next : Nat} : (Node.epsilon next).inBounds size ↔ next < size := by
+  simp [inBounds]
+
+@[simp]
+theorem Node.inBounds.anchor_iff {size next : Nat} {a : Regex.Data.Anchor} : (Node.anchor a next).inBounds size ↔ next < size := by
+  simp [inBounds]
+
+@[simp]
+theorem Node.inBounds.char_iff {size next : Nat} {c : Char} : (Node.char c next).inBounds size ↔ next < size := by
+  simp [inBounds]
+
+@[simp]
+theorem Node.inBounds.split_iff {size next₁ next₂ : Nat} :
+  (Node.split next₁ next₂).inBounds size ↔ next₁ < size ∧ next₂ < size := by
+  simp [inBounds]
+
+@[simp]
+theorem Node.inBounds.save_iff {size offset next : Nat} : (Node.save offset next).inBounds size ↔ next < size := by
+  simp [inBounds]
+
+@[simp]
+theorem Node.inBounds.sparse_iff {size next : Nat} {cs : Regex.Data.Classes} : (Node.sparse cs next).inBounds size ↔ next < size := by
+  simp [inBounds]
+
+theorem Node.inBounds_of_inBounds_of_le {n : Node} {size size' : Nat} (h : n.inBounds size) (le : size ≤ size') :
+  n.inBounds size' := by
+  simp [inBounds] at *
+  split <;> simp at h <;> try simp
+  next => exact Nat.lt_of_lt_of_le h le
+  next => exact Nat.lt_of_lt_of_le h le
+  next => exact Nat.lt_of_lt_of_le h le
+  next => exact ⟨Nat.lt_of_lt_of_le h.left le, Nat.lt_of_lt_of_le h.right le⟩
+  next => exact Nat.lt_of_lt_of_le h le
+  next => exact Nat.lt_of_lt_of_le h le
+
+instance Node.decInBounds {node : Node} {size : Nat} : Decidable (node.inBounds size) :=
+  match node with
+  | .done => isTrue Node.inBounds.done
+  | .fail => isTrue Node.inBounds.fail
+  | .epsilon _ => decidable_of_decidable_of_iff Node.inBounds.epsilon_iff.symm
+  | .anchor _ _ => decidable_of_decidable_of_iff Node.inBounds.anchor_iff.symm
+  | .char _ _ => decidable_of_decidable_of_iff Node.inBounds.char_iff.symm
+  | .sparse _ _ => decidable_of_decidable_of_iff Node.inBounds.sparse_iff.symm
+  | .split _ _ => decidable_of_decidable_of_iff Node.inBounds.split_iff.symm
+  | .save _ _ => decidable_of_decidable_of_iff Node.inBounds.save_iff.symm
+
+end Regex.NFA
+
+namespace Regex
+
+/--
+  A NFA consists of an array of nodes. The starting node is the last node.
+
+  The transition relation and accept nodes are embedded in the nodes themselves.
+-/
+@[ext]
+structure NFA where
+  nodes : Array NFA.Node
+deriving Repr, DecidableEq, Inhabited, Lean.ToExpr
+
+instance : ToString NFA where
+  toString nfa := reprStr nfa
+
+namespace NFA
+
+@[expose]
+def done : NFA := ⟨#[NFA.Node.done]⟩
+
+@[expose, grind =]
+def size (nfa : NFA) : Nat :=
+  nfa.nodes.size
+
+@[expose, grind =]
+def start (nfa : NFA) : Nat :=
+  nfa.size - 1
+
+@[expose, grind =]
+def get (nfa : NFA) (i : Nat) (h : i < nfa.size) : NFA.Node :=
+  nfa.nodes[i]
+
+instance : GetElem NFA Nat NFA.Node (fun nfa i => i < nfa.size) where
+  getElem nfa i h := get nfa i h
+
+@[grind =]
+theorem get_eq_nodes_get (nfa : NFA) (i : Nat) (h : i < nfa.size) :
+  nfa[i] = nfa.nodes[i] := (rfl)
+
+def maxTag (nfa : NFA) : Nat :=
+  nfa.nodes.foldl (init := 0) fun accum node =>
+    match node with
+    | .save tag _ => accum.max tag
+    | _ => accum
+
+@[grind →]
+theorem le_maxTag {tag next} (nfa : NFA) (i : Fin nfa.size) (eq : nfa[i] = .save tag next) :
+  tag ≤ nfa.maxTag := by
+  unfold maxTag
+  let motive (i : Nat) (maxTag : Nat) : Prop :=
+    ∀ j next (lt₁ : j < i) (lt₂ : j < nfa.size) (eq : nfa[j] = .save tag next), tag ≤ maxTag
+  refine Array.foldl_induction motive
+    ?h0 ?hf i.val next i.isLt i.isLt eq
+  case h0 => simp [motive]
+  case hf =>
+    intro i maxTag accum
+    simp [motive]
+    intro j next lt₁ lt₂ eq
+    split
+    next tag' next' heq => grind
+    next ne =>
+      cases Nat.lt_succ_iff_lt_or_eq.mp lt₁ with
+      | inl lt => exact accum j next lt lt₂ eq
+      | inr eq' =>
+        simp [eq', get_eq_nodes_get] at eq
+        exact absurd eq (ne tag next)
+
+structure WellFormed (nfa : NFA) : Prop where
+  size_lt : 0 < nfa.size
+  inBounds : ∀ i : Nat, (h : i < nfa.size) → nfa[i].inBounds nfa.size
+
+theorem WellFormed.iff {nfa : NFA} :
+  nfa.WellFormed ↔ 0 < nfa.size ∧ ∀ i : Nat, (h : i < nfa.size) → nfa[i].inBounds nfa.size :=
+  ⟨fun wf => ⟨wf.size_lt, wf.inBounds⟩, fun ⟨h₁, h₂⟩ => ⟨h₁, h₂⟩⟩
+
+theorem WellFormed.inBounds' {nfa : NFA} {node : NFA.Node} (wf : nfa.WellFormed) (i : Nat) (h : i < nfa.size) (hn : nfa[i] = node) :
+  node.inBounds nfa.size := by
+  rw [←hn]
+  exact wf.inBounds i h
+
+attribute [grind .] WellFormed.size_lt
+attribute [grind .] WellFormed.inBounds
+
+@[grind .]
+theorem WellFormed.start_lt {nfa : NFA} (wf : nfa.WellFormed) : nfa.start < nfa.size := by
+  grind [wf.size_lt]
+
+instance decWellFormed (nfa : NFA) : Decidable nfa.WellFormed :=
+  decidable_of_decidable_of_iff WellFormed.iff.symm
+
+theorem done_WellFormed : done.WellFormed := by decide
+
+end NFA
+
+end Regex
+
+end
