@@ -15,7 +15,9 @@ moon run cmd/main --target native -- path/to/export.ndjson
 
 It accepts the full `Init`, `Std` and `Lean` libraries of a current Lean
 nightly (230k constants), as Lean's own `leanchecker` does, in 1.2-1.3x its
-time; see [ROADMAP.md](ROADMAP.md) for timings.
+time; see [ROADMAP.md](ROADMAP.md) for timings. Use the native backend for
+large exports: wasm-gc checks about as fast but reads files slowly, and runs
+out of memory on `Lean`.
 
 It prints whether the kernel accepts the export, and exits with 0 (accepted),
 1 (rejected) or 2 (unreadable or malformed file). `--verbose` lists each

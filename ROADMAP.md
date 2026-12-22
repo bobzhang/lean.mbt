@@ -83,6 +83,32 @@ lean.mbt takes 1.2-1.3x `leanchecker`'s time. Parsing is part of that
 the milliseconds it took; on `Init` the slowest takes 155 ms, so the time is
 spread evenly rather than in a few pathological declarations.
 
+### Other backends
+
+The table above is the native backend. wasm-gc (run with `moonrun`) and js
+(node), split with `--time` into reading and parsing the file, and checking:
+
+| Export | Backend | Read and parse | Check | Peak RSS |
+|--------|---------|----------------|-------|----------|
+| `Init` | native | 2.6 s | 16.3 s | 0.54 GB |
+| `Init` | wasm-gc | 92 s | 13.6 s | 2.0 GB |
+| `Init` | js | 7.9 s | 46.7 s | 3.1 GB |
+| `Std` | native | 4.2 s | 25.4 s | 0.96 GB |
+| `Std` | wasm-gc | 144 s | 23.6 s | 2.9 GB |
+| `Lean` | native | 6.3 s | 30.8 s | 1.32 GB |
+| `Lean` | wasm-gc | 193 s | out of memory | 3.7 GB |
+
+These are single runs, some of them side by side, so small differences mean
+little (native `Init` took 16.5 s in total when run alone).
+
+- Checking on wasm-gc is about as fast as on native. Reading is slow because
+  `moonrun` hands a file to the guest one byte per call, about 0.2 us each.
+- `Lean` parses on wasm-gc, then hits V8's heap limit (about 1.4 GB) early in
+  checking; `moonrun` has no option to raise it.
+- The wasm-gc and native builds reject the tampered `Init` export at the same
+  declaration.
+- The plain wasm backend passes the unit tests but was not timed.
+
 ### Performance work
 
 Profiled with macOS `sample` on the `Init` check, which went from 34 s to
