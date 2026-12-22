@@ -1,4 +1,4 @@
-import Lean
+import Lean2Mbt.Version
 
 /-! # Lean IR → MoonBit
 
@@ -149,10 +149,12 @@ structure Externs where
 partial def collect (env : Environment) (externs : Externs) (root : Name)
     (user : Name) : StateM Collected Unit := do
   if (← get).decls.contains root then return
-  let fail (msg : String) := modify fun s => { s with missing := s.missing.push s!"{msg} (used by {user})" }
+  let fail (msg : String) := modify fun s => { s with missing := s.missing.push <|
+    if user == root then msg else s!"{msg} (used by {user})" }
   let some d := findEnvDecl env root
     | modify fun s => { s with decls := s.decls.insert root default }
-      fail s!"{root}: no compiled code"
+      if env.contains root then fail s!"{root}: no compiled code"
+      else fail s!"{root}: there is no such declaration"
   modify fun s => { s with decls := s.decls.insert root d }
   match d with
   | .extern .. =>

@@ -2,6 +2,9 @@
 // Roots: Names.weigh, Names.middle, Names.rotate, Names.bump, Names.Sub.init, Names.Sub.main, Names.next, Names.arrayIn, Names.x, Names.l_x, Names.leanFn_shadow, Names.cost, Names.mix, Names.multiline, Names.keep8, Names.keep16, Names.keep32, Names.keep64, Names.keepSize, Names.sumExt, Names.guardedLoop, Names.proofAssert, Names.bumpRepr, Names.odd, Names.even, Names.mkTagged, Names.onlyBit, Names.someBits, Names.mirror, Names.clamp, Names.positive, Names.fact, Names.advance, Nat.add
 
 ///|
+let leanRuntime : Unit = @rt.version_0_1_0
+
+///|
 #derive(Eq, Debug)
 pub(all) struct Triple {
   a : BigInt

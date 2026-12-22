@@ -17,18 +17,32 @@ theorem insertionSort_sorted (xs) : (insertionSort xs).Pairwise (· ≤ ·) := .
 
 ## Use
 
-Needs `moon` and the Lean toolchain in `lean-toolchain`. Run these in this directory.
+Your Lean project has to use exactly the Lean version in [`lean-toolchain`](lean-toolchain), and
+`moon` has to be installed. Add this to its `lakefile.toml`:
 
-```sh
-./examples.sh   # builds the examples and translates them into generated/ and generated_names/
-./test.sh       # compares them with native Lean on native, wasm-gc, js and wasm
+```toml
+[[require]]
+name = "lean2mbt"
+git = "https://github.com/bobzhang/lean.mbt"
+rev = "main" # or better a commit
+subDir = "lean2mbt"
 ```
 
-To translate something else, build its module with `lake build` and run
+Then translate functions into a package of any MoonBit module, a directory with a `moon.mod`:
 
 ```sh
-LEAN_PATH=.lake/build/lib/lean .lake/build/bin/lean2mbt --out DIR MODULE FUNCTION...
+lake exe lean2mbt --out path/to/module/verified MyModule myFunction otherFunction
 ```
+
+This builds `MyModule`, and writes two packages: `verified` with the functions, and
+`lean2mbt_runtime`, which all translated packages of the module share. Import `verified` in a
+`moon.pkg` like any other package. Commit both, or generate them in your build; MoonBit alone can
+compile them. Do not edit them, not even their `moon.pkg`: the next run overwrites both, but never
+files that it has not written.
+
+After an update of lean2mbt, translate all your packages again. One that needs another version of
+the runtime does not compile, and the error names `version_...`. To keep the runtime somewhere
+else, pass `--runtime-package PACKAGE`; then only the functions are written.
 
 Everything the functions call is translated too, including code from `Init` and `Std`. If
 something can not be translated, nothing is written and the message names it and its user.
@@ -38,6 +52,16 @@ A parameter, field or constructor whose name is then taken gets a number (`a'` n
 becomes `a2`), a reserved word gets a `_`, and a type that MoonBit already has gets the prefix
 `Lean`. The parameters of a type become part of its name: `Bounded 10` becomes `Bounded10`. Two
 functions or two types with the same name are refused.
+
+## Development
+
+Run these in this directory.
+
+```sh
+./examples.sh       # builds the examples and translates them into generated/ and generated_names/
+./test.sh           # compares them with native Lean on native, wasm-gc, js and wasm
+./install_test.sh   # uses the translator from a new project; also part of test.sh
+```
 
 ## How it works
 
@@ -53,7 +77,9 @@ functions or two types with the same name are refused.
   `Int32`. MoonBit has no `Int8`, so that is an `Int` which has to be in range.
 - `runtime/` implements the primitives under their C names. It keeps Lean's reference counts,
   because they decide when an array may be updated in place. MoonBit reclaims the memory. An
-  object that is used after its count reached zero aborts the program.
+  object that is used after its count reached zero aborts the program. The translator contains
+  these files (`Lean2Mbt/Runtime.lean`) and writes them as one. Whoever changes them in a way
+  that older generated code would notice has to rename the version in `runtime/version.mbt`.
 
 ## What is proved and what is trusted
 

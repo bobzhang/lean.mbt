@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 lake build
-LEAN_PATH=.lake/build/lib/lean .lake/build/bin/lean2mbt --out generated Examples \
+LEAN_PATH=.lake/build/lib/lean .lake/build/bin/lean2mbt --runtime-package bobzhang/lean/lean2mbt/runtime --out generated Examples \
   Examples.insertionSort Examples.sortWords \
   Examples.Tree.insertKey 'Examples.Tree.find?' Examples.Tree.keys \
   Examples.fib Examples.parity Examples.Packet.bump Examples.Expr.eval Examples.countWords \
@@ -18,6 +18,6 @@ for f in weigh middle rotate bump Sub.init Sub.main next arrayIn x l_x leanFn_sh
   proofAssert bumpRepr odd even mkTagged onlyBit someBits mirror \
   clamp positive fact advance; do names="$names Names.$f"; done
 # shellcheck disable=SC2086
-LEAN_PATH=.lake/build/lib/lean .lake/build/bin/lean2mbt --out generated_names Examples.Names $names Nat.add
+LEAN_PATH=.lake/build/lib/lean .lake/build/bin/lean2mbt --runtime-package bobzhang/lean/lean2mbt/runtime --out generated_names Examples.Names $names Nat.add
 cd ..
 moon fmt lean2mbt/generated lean2mbt/generated_names

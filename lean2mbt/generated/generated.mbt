@@ -2,6 +2,9 @@
 // Roots: Examples.insertionSort, Examples.sortWords, Examples.Tree.insertKey, Examples.Tree.find?, Examples.Tree.keys, Examples.fib, Examples.parity, Examples.Packet.bump, Examples.Expr.eval, Examples.countWords, Examples.toHex, Examples.ofHex, Examples.decodeText, Examples.encodeText, Examples.sumNumbers, Examples.middle32, Examples.addClamped, Examples.distance, Examples.average, Examples.libmTable, Examples.report, Examples.randoms, Examples.bench, Examples.benchTree
 
 ///|
+let leanRuntime : Unit = @rt.version_0_1_0
+
+///|
 #derive(Eq, Debug)
 pub(all) enum Color {
   Red

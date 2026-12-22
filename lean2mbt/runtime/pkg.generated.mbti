@@ -1067,6 +1067,8 @@ pub fn unbox_u8(Obj) -> Byte
 
 pub fn[T] unreach() -> T
 
+pub let version_0_1_0 : Unit
+
 // Errors
 
 // Types and methods

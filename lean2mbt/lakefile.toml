@@ -1,8 +1,21 @@
 name = "lean2mbt"
+version = "0.1.0"
+description = "Translates Lean functions to MoonBit packages"
 defaultTargets = ["lean2mbt", "Examples", "oracle"]
+
+[[input_dir]]
+name = "runtime"
+path = "runtime"
+text = true
+
+[[input_file]]
+name = "toolchain"
+path = "lean-toolchain"
+text = true
 
 [[lean_lib]]
 name = "Lean2Mbt"
+needs = ["runtime", "toolchain"]
 
 [[lean_lib]]
 name = "Examples"
@@ -10,7 +23,7 @@ roots = ["Examples", "Examples.Refused", "Examples.Names"]
 
 [[lean_exe]]
 name = "lean2mbt"
-root = "Main"
+root = "Lean2Mbt.Cli"
 supportInterpreter = true
 
 [[lean_exe]]

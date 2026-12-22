@@ -5,6 +5,7 @@
 # 2. the translated `report` prints what native Lean prints, on every backend;
 # 3. the typed interface works, on every backend;
 # 4. functions that can not be translated safely are refused with a reason.
+# 5. another project can use the translator (install_test.sh).
 # Needs `lake` and `moon` on the PATH.
 cd "$(dirname "$0")" || exit 1
 tmp=$(mktemp -d) || exit 1
@@ -40,7 +41,7 @@ else fail "typed interface"; tail -40 "$tmp/test.txt"; fi
 cd lean2mbt || exit 1
 refuse() {
   reason=$1; shift
-  if LEAN_PATH=.lake/build/lib/lean .lake/build/bin/lean2mbt --out "$tmp/$1" Examples.Refused "$@" > "$tmp/$1.txt" 2>&1; then
+  if LEAN_PATH=.lake/build/lib/lean .lake/build/bin/lean2mbt --runtime-package none --out "$tmp/$1" Examples.Refused "$@" > "$tmp/$1.txt" 2>&1; then
     fail "$* was not refused"
   elif grep -q "$reason" "$tmp/$1.txt"; then echo "ok   refused: $*"
   else fail "$* was refused for another reason"; cat "$tmp/$1.txt"; fi
@@ -61,5 +62,6 @@ refuse "the runtime has no lean_get_stdout" Refused.usesIO &
 refuse "how native Lean represents big numbers" Refused.usesNativeNumbers &
 refuse "Float32 is not supported" Refused.usesFloat32 &
 refuse "no MoonBit counterpart" Refused.usesMap &
+./install_test.sh || touch "$tmp/failed" &
 wait
 [ ! -e "$tmp/failed" ]
