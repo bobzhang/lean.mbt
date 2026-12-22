@@ -134,6 +134,7 @@ examine reported Trust replacedTwice '`Trust.same` is replaced by `Trust.sameImp
 examine reported Trust replacedByExtern '`Trust.viaExtern` is replaced by `Trust.exportedImpl`' &
 examine reported Trust replacedByRuntime 'implemented by the runtime (extern lean_nat_mul)' &
 examine reported Trust replacedLocally 'the compiled code uses `Trust.localImpl`' &
+examine reported Trust replacedInline 'the compiled code uses `Trust.inlineImpl`' &
 examine reported TrustModule replacedHidden '`TrustModule.hiddenDef` is replaced by `TrustModule.hiddenImpl`' &
 wait
 examine reported Trust usesPartial '`Trust.collatz` is partial' &
@@ -143,7 +144,7 @@ examine reported Trust native '(native_decide)' &
 examine silent TrustModule fineHidden &
 examine silent Trust fineReplacement &
 wait
-for f in fineLibrary fineRecursion fineEven fineDerived fineThis fineLoop fineFixpoint; do examine silent Trust $f & done
+for f in fineLibrary fineRecursion fineEven fineDerived fineThis fineLoop fineFixpoint fineShared; do examine silent Trust $f & done
 wait
 LEAN_PATH=.lake/build/lib/lean .lake/build/bin/lean2mbt --allow-sorry --runtime-package none --out "$tmp/allowed" Examples.Trust Trust.sorryBelow > "$tmp/allowed.txt" 2>&1 \
   && grep -q "^// - .Trust.sorryBelow. depends on .sorry." "$tmp/allowed/generated.mbt" && echo "ok   --allow-sorry" || { fail "--allow-sorry"; cat "$tmp/allowed.txt"; }

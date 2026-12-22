@@ -2,7 +2,7 @@
 // Roots: Examples.insertionSort, Demo.build, Demo.lookup, Demo.size, Examples.Tree.depth, Demo.parse, Demo.Term.value, Demo.Term.compile, Demo.run, Demo.trace
 
 ///|
-let leanRuntime : Unit = @rt.version_0_2_0
+let leanRuntime : Unit = @rt.version_0_2_1
 
 ///|
 pub using @rt {type CallError}

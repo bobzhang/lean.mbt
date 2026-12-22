@@ -160,7 +160,7 @@ could claim anything.
   `parity 100000` on wasm-gc, `parity 1000000` on native. `insertion_sort`, which is not tail
   recursive, handles 50,000 elements on native, 10,000 on wasm and wasm-gc, and 1,000 on js.
   (These are the sizes that were tried, not exact limits.)
-- Not supported: `IO`, tasks, `Float32`, `ByteArray` literals, functions and maps as arguments,
+- Not supported: `IO`, tasks, `Float32`, `ByteArray` literals, functions, thunks and maps as arguments,
   polymorphic functions (translate an instance), `[init]` declarations, and `Float.erf`,
   `erfc`, `gamma` and `exp2`.
 - `sin`, `exp`, `pow` and the other functions of the C library can differ from native Lean in the

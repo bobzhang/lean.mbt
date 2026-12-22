@@ -55,6 +55,14 @@ def addUp : Nat → Nat | 0 => 0 | n + 1 => addUp n + n % 3
 @[noinline] def constant : Nat := addUp 100000
 def usesConstant (n : Nat) : Nat := if n > 5 then constant + n else n
 
+/-- Every thunk evaluates the one before. -/
+def lazyChain (n : Nat) : Nat :=
+  ((List.range n).foldl (fun (t : Thunk Nat) i => .mk fun _ => t.get + i % 3) (.pure 1)).get
+
+/-- Its thunk stays the same from call to call. -/
+def lazySum : Thunk Nat := .mk fun _ => addUp 300
+def usesLazySum (n : Nat) : Nat := lazySum.get + n
+
 /-- Not deep, however large the argument is. -/
 def loop (n : Nat) (acc : Nat := 0) : Nat := match n with | 0 => acc | n + 1 => loop n ((acc + n) % 1000003)
 def looped (n : Nat) : Nat := loop n

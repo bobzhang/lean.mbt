@@ -24,6 +24,8 @@ pub fn insertion_sort(Array[@bigint.BigInt]) -> Array[@bigint.BigInt] raise @run
 
 pub fn keys(Tree) -> Array[@bigint.BigInt] raise @runtime.CallError
 
+pub fn lazy_chain(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
+
 pub fn looped(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 
 pub fn parity(@bigint.BigInt) -> String raise @runtime.CallError
@@ -37,6 +39,8 @@ pub fn rose_value(Rose) -> @bigint.BigInt raise @runtime.CallError
 pub fn tower_sum(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 
 pub fn uses_constant(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
+
+pub fn uses_lazy_sum(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 
 pub fn wide_sum(@bigint.BigInt) -> @bigint.BigInt raise @runtime.CallError
 

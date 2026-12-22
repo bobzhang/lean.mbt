@@ -18,6 +18,7 @@ def takesInvariantInside (ps : List (Nat × Percent)) : Nat := ps.length
 def takesLevelZero (x : Names.Tagged.{0}) : Nat := x.val
 def takesBounded (x : Names.Bounded 10) : Nat := x.val
 def takesFunction (f : Nat → Nat) : Nat := f 1
+def takesThunk (t : Thunk Nat) : Nat := t.get
 def polymorphic {α : Type} (xs : List α) : Nat := xs.length
 def universe_polymorphic.{u} {α : Type u} (xs : List α) : Nat := xs.length
 noncomputable def noCode : Nat := Classical.choice ⟨1⟩

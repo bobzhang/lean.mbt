@@ -610,6 +610,8 @@ pub fn lean_mk_empty_byte_array(Obj) -> Obj
 
 pub fn lean_mk_empty_float_array(Obj) -> Obj
 
+pub fn lean_mk_thunk(Obj) -> Obj
+
 pub fn lean_nat_abs(Obj) -> Obj
 
 pub fn lean_nat_add(Obj, Obj) -> Obj
@@ -743,6 +745,10 @@ pub fn lean_string_utf8_set(Obj, Obj, UInt32) -> Obj
 pub fn lean_string_validate_utf8(Obj) -> Byte
 
 pub fn lean_system_platform_nbits(Obj) -> Obj
+
+pub fn lean_thunk_get_own(Obj) -> Obj
+
+pub fn lean_thunk_pure(Obj) -> Obj
 
 pub fn lean_uint16_add(UInt16, UInt16) -> UInt16
 
@@ -1062,6 +1068,8 @@ pub fn string_in(String) -> Obj raise CallError
 
 pub fn tag(Obj) -> Int32
 
+pub fn thunk_get_own_limited(Obj) -> Obj raise CallError
+
 pub fn to_big(Obj) -> @bigint.BigInt
 
 pub fn to_string(Obj) -> String
@@ -1078,7 +1086,7 @@ pub fn unbox_u8(Obj) -> Byte
 
 pub fn[T] unreach() -> T
 
-pub let version_0_2_0 : Unit
+pub let version_0_2_1 : Unit
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -1098,6 +1106,7 @@ pub(all) enum Obj {
   Str(mut rc~ : Int32, mut data~ : FixedArray[Byte], mut size~ : Int32, mut len~ : Int32)
   Clo(mut rc~ : Int32, arity~ : Int32, fun~ : (FixedArray[Obj]) -> Obj raise CallError, args~ : FixedArray[Obj])
   Bytes(mut rc~ : Int32, mut data~ : FixedArray[Byte], mut size~ : Int32)
+  Lazy(mut rc~ : Int32, mut done~ : Bool, mut value~ : Obj, mut code~ : Obj)
 }
 
 type Once[T]

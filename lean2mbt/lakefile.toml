@@ -1,5 +1,5 @@
 name = "lean2mbt"
-version = "0.2.0"
+version = "0.2.1"
 description = "Translates Lean functions to MoonBit packages"
 defaultTargets = ["lean2mbt", "Examples", "oracle"]
 

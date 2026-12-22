@@ -138,6 +138,52 @@ def dependencies (env : Environment) (cs : Array Name) : Dependencies := Id.run 
     todo := todo ++ used
   return r
 
+/-- A lambda without the types, which have no code, and with its free variables numbered in the order
+in which they appear. `none` if it is large. -/
+partial def lambdaShape (e : Expr) : Option Expr := (go 0 e).run' (#[], 2000)
+where
+  go (depth : Nat) (e : Expr) : StateT (Array Nat × Nat) Option Expr := do
+    let (free, fuel + 1) ← get | failure
+    set (free, fuel)
+    match e with
+    | .bvar i =>
+      if i < depth then return e
+      match free.idxOf? (i - depth) with
+      | some j => return .bvar (depth + j)
+      | none =>
+        set (free.push (i - depth), fuel)
+        return .bvar (depth + free.size)
+    | .lam _ _ b _ => return .lam `x (.sort 0) (← go (depth + 1) b) .default
+    | .letE _ _ v b _ => return .letE `x (.sort 0) (← go depth v) (← go (depth + 1) b) false
+    | .app f a => return .app (← go depth f) (← go depth a)
+    | .proj s i a => return .proj s i (← go depth a)
+    | .mdata _ a => go depth a
+    | e => return e
+
+/-- The lambdas in the definition of `c`. -/
+partial def lambdas (env : Environment) (c : Name) (found : Std.HashSet Expr) : Std.HashSet Expr :=
+  match env.find? c with
+  | some (.defnInfo v) => ((go v.value).run ({}, found)).2.2
+  | _ => found
+where
+  go (e : Expr) : StateM (Std.HashSet Expr × Std.HashSet Expr) Unit := do
+    if (← get).1.contains e then return
+    modify fun (seen, found) => (seen.insert e, found)
+    match e with
+    | .lam _ _ b _ =>
+      if let some s := lambdaShape e then modify fun (seen, found) => (seen, found.insert s)
+      go b
+    | .letE _ _ v b _ => go v; go b
+    | .app f a => go f; go a
+    | .proj _ _ a | .mdata _ a => go a
+    | _ => return
+
+/-- Whether `f` is compiled from a lambda. -/
+def isLifted : Name → Bool
+  | .str p s => s.startsWith "_lam_" || isLifted p
+  | .num p _ => isLifted p
+  | .anonymous => false
+
 /-- What was found about the translated functions. -/
 structure Trust where
   /-- Why the code itself may be wrong although it is proved: it depends on `sorry`. -/
@@ -151,6 +197,7 @@ def examine (env : Environment) (roots code : Array Name) : Trust := Id.run do
   let mut w : Walk := { relied := roots }
   for r in roots do w := (walk env exported r w).2
   -- The compiled code must not go anywhere else. It could if an attribute was only local.
+  let mut known : Option (Std.HashSet Expr) := none
   for f in code do
     -- Functions share constant parts, which are named after one of them. What these parts use is
     -- in `code` as well.
@@ -158,6 +205,12 @@ def examine (env : Environment) (roots code : Array Name) : Trust := Id.run do
       if s.startsWith "_closed_" then continue
     let some c := sourceOf? env f | continue
     if inCore env c || w.seen.contains c then continue
+    -- They also share equal lambdas. Then the lambda is in one of the definitions too.
+    if isLifted f then
+      let shapes := known.getD <| w.seen.foldl (init := {}) fun r d =>
+        if inCore env d then r else lambdas env d r
+      known := some shapes
+      if (lambdas env c {}).any shapes.contains then continue
     w := w.note s!"the compiled code uses `{written env c}`, but the definitions do not"
     w := { w with relied := w.relied.push c }
     w := (walk env exported c w).2

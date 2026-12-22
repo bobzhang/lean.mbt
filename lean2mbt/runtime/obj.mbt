@@ -49,6 +49,8 @@ pub(all) enum Obj {
   )
   /// A `ByteArray`: the first `size` bytes of `data`.
   Bytes(mut rc~ : Int32, mut data~ : FixedArray[Byte], mut size~ : Int32)
+  /// A `Thunk`: `value` is meaningful if `done`, and `code` is the closure if not.
+  Lazy(mut rc~ : Int32, mut done~ : Bool, mut value~ : Obj, mut code~ : Obj)
 }
 
 ///|
@@ -100,6 +102,7 @@ pub fn inc_n(o : Obj, n : Int32) -> Unit {
     Arr(..) as c => if c.rc > 0 { c.rc += n } else if c.rc < 0 { released() }
     Str(..) as c => if c.rc > 0 { c.rc += n } else if c.rc < 0 { released() }
     Clo(..) as c => if c.rc > 0 { c.rc += n } else if c.rc < 0 { released() }
+    Lazy(..) as c => if c.rc > 0 { c.rc += n } else if c.rc < 0 { released() }
     Bytes(..) as c => if c.rc > 0 { c.rc += n } else if c.rc < 0 { released() }
     _ => ()
   }
@@ -167,6 +170,19 @@ fn drop_ref(o : Obj) -> Bool {
         }
         false
       }
+    Lazy(..) as c =>
+      if c.rc > 1 {
+        c.rc -= 1
+        false
+      } else if c.rc == 1 {
+        c.rc = -1
+        true
+      } else {
+        if c.rc < 0 {
+          released()
+        }
+        false
+      }
     Bytes(..) as c =>
       if c.rc > 1 {
         c.rc -= 1
@@ -200,6 +216,14 @@ fn drop_children(o : Obj) -> Unit {
           pending.push(x)
         }
       }
+    Lazy(value~, code~, ..) => {
+      if drop_ref(value) {
+        pending.push(value)
+      }
+      if drop_ref(code) {
+        pending.push(code)
+      }
+    }
     _ => ()
   }
 }
@@ -225,7 +249,8 @@ pub fn is_exclusive(o : Obj) -> Bool {
     | Arr(rc~, ..)
     | Str(rc~, ..)
     | Bytes(rc~, ..)
-    | Clo(rc~, ..) => rc == 1
+    | Clo(rc~, ..)
+    | Lazy(rc~, ..) => rc == 1
     _ => false
   }
 }
@@ -266,6 +291,12 @@ pub fn persist(o : Obj) -> Obj {
           for y in c.data {
             todo.push(y)
           }
+        }
+      Lazy(..) as c =>
+        if c.rc != 0 {
+          c.rc = 0
+          todo.push(c.value)
+          todo.push(c.code)
         }
       Str(..) as c => c.rc = 0
       Bytes(..) as c => c.rc = 0
@@ -623,6 +654,57 @@ pub fn apply_limited(f : Obj, args : FixedArray[Obj]) -> Obj raise CallError {
     }
   }
   f
+}
+
+// Thunks
+
+///|
+/// owned closure
+pub fn lean_mk_thunk(code : Obj) -> Obj {
+  Lazy(rc=1, done=false, value=small[0], code~)
+}
+
+///|
+/// owned
+pub fn lean_thunk_pure(value : Obj) -> Obj {
+  Lazy(rc=1, done=true, value~, code=small[0])
+}
+
+///|
+/// borrowed; the result is owned. In code without a limit for the depth.
+pub fn lean_thunk_get_own(o : Obj) -> Obj {
+  thunk_get(o, code => apply(code, [small[0]]))
+}
+
+///|
+/// The same for code with a limit for the depth. After an error the thunk can be evaluated
+/// again, so it keeps its closure until then.
+pub fn thunk_get_own_limited(o : Obj) -> Obj raise CallError {
+  thunk_get(o, code => {
+    inc(code)
+    errdefer (if o is (Lazy(..) as c) { c.code = code })
+    let value = apply_limited(code, [small[0]])
+    dec(code)
+    value
+  })
+}
+
+///|
+/// `eval` consumes the closure.
+fn thunk_get(o : Obj, eval : (Obj) -> Obj raise?) -> Obj raise? {
+  guard o is (Lazy(..) as c) else { abort("lean2mbt: expected a thunk") }
+  if !c.done {
+    let code = c.code
+    if code is Scalar(_) {
+      abort("lean2mbt: a thunk depends on its own value")
+    }
+    // The closure moves out, so that what only it refers to can be updated in place.
+    c.code = small[0]
+    c.value = eval(code)
+    c.done = true
+  }
+  inc(c.value)
+  c.value
 }
 
 // Panics

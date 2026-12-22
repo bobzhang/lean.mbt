@@ -202,6 +202,35 @@ where
   even : Nat → Bool | 0 => true | n + 1 => odd n
   odd : Nat → Bool | 0 => false | n + 1 => even n
 
+/-- A constant that is evaluated when it is first used. -/
+def lazyTable : Thunk (Array Nat) := .mk fun _ => (Array.range 20).map (· ^ 3)
+
+/-- A list whose tail is only evaluated on demand. -/
+inductive Stream' where
+  | nil
+  | cons (head : Nat) (tail : Thunk Stream')
+instance : Inhabited Stream' := ⟨.nil⟩
+partial def Stream'.from (n : Nat) : Stream' := .cons n (.mk fun _ => Stream'.from (n * 3 + 1))
+def Stream'.take : Nat → Stream' → List Nat
+  | 0, _ | _, .nil => []
+  | n + 1, .cons h t => h :: t.get.take n
+
+/-- Values of thunks are shared, so changing a copy must not change them. -/
+def thunks (xs : Array Nat) : List (List Nat) :=
+  let own : Thunk (Array Nat) := .mk fun _ => xs.map (· + 1)
+  let a := own.get.push 1
+  let b := own.get.push 2
+  let c := lazyTable.get.push xs.size
+  let d := lazyTable.get.set! 0 xs.size
+  let e := (own.map (·.push 3)).get
+  let f := (own.bind fun ys => .pure (ys.set! 0 9)).get
+  let s := Stream'.from xs.size
+  -- Panics if it is evaluated, but nothing needs it.
+  let unused : Thunk Nat := .mk fun _ => (#[] : Array Nat)[xs.size]!
+  let g := if xs.size > 1000000 then unused.get else 0
+  [a.toList, b.toList, own.get.toList, c.toList, d.toList, lazyTable.get.toList, e.toList, f.toList,
+    s.take 8, s.take 5, [g]]
+
 def report (seed : UInt64) (size : Nat) : List String := Id.run do
   let r := randoms seed size
   let nats := r.map (·.toNat)
@@ -234,6 +263,7 @@ def report (seed : UInt64) (size : Nat) : List String := Id.run do
   out := out.push s!"sharing {sharing (nats.map (· % 100))}"
   out := out.push s!"closures {closures size}"
   out := out.push s!"captured {applyAll (pushTo (small.take 5).toArray) [1, 2, 3]}"
+  out := out.push s!"thunks {thunks (small.take 6).toArray}"
   out := out.push s!"order {mapOrder (small.map fun k => s!"{"word number ".take (k % 12)}{k}")}"
   out := out.push s!"strings {strings size}"
   out := out.push s!"huge {hugeAmounts} {unusedConstants size}"

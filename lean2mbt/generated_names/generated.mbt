@@ -7,7 +7,7 @@
 // - `Names.evenExt` is replaced by `Names.even` without a proof (extern)
 
 ///|
-let leanRuntime : Unit = @rt.version_0_2_0
+let leanRuntime : Unit = @rt.version_0_2_1
 
 ///|
 pub using @rt {type CallError}

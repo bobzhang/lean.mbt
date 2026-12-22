@@ -79,6 +79,16 @@ attribute [local csimp] localDef_eq
 def replacedLocally (n : Nat) : Nat := localDef n
 end
 
+@[noinline] def twice (f : Nat → Nat) (n : Nat) : Nat := f (f n)
+@[inline] def inlineImpl (n k : Nat) : Nat := twice (fun x => x * 3 + k) n
+def inlineDef (n k : Nat) : Nat := twice (fun x => x + 3 + k) n
+theorem inlineDef_eq : @inlineDef = @inlineImpl := sorry
+section
+attribute [local csimp] inlineDef_eq
+/-- Only a lambda of the replacement is left in the code. -/
+def replacedInline (n k : Nat) : Nat := inlineDef n k
+end
+
 /-! ## Nothing to prove -/
 
 partial def collatz (n : Nat) : Nat :=
@@ -129,6 +139,10 @@ def fineLoop (n : Nat) : Nat := Id.run do
   for i in [0:n] do s := go i s
   return s
 where go (i s : Nat) : Nat := match i with | 0 => s | i + 1 => go i (s + 1)
+
+def constantly (n k : Nat) : Nat := twice (fun _ => k) n
+/-- Lean compiles the lambda only once, and names it after the function above. -/
+def fineShared (a n k : Nat) : Nat := twice (fun _ => k) (n + a)
 
 def fineFixpoint (n : Nat) : Option Nat := do
   if n = 1 then return 0 else return (← fineFixpoint (n / 2)) + 1

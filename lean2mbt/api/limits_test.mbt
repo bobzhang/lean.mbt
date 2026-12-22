@@ -44,6 +44,7 @@ test "every kind of recursion is stopped before the stack is full" {
     assert_eq(outcome(() => @limited.ping(n, "").to_string()), "too deep")
     assert_eq(outcome(() => @limited.add_up(n).to_string()), "too deep")
     assert_eq(outcome(() => @limited.parity(n)), "too deep")
+    assert_eq(outcome(() => @limited.lazy_chain(n).to_string()), "too deep")
     assert_eq(outcome(() => @limited.uses_constant(9N).to_string()), "too deep")
     assert_eq(
       outcome(() => {
@@ -84,6 +85,7 @@ test "what is not deep works" {
   }
   assert_eq(h, 405652019N)
   assert_eq(@limited.uses_constant(3N), 3N)
+  assert_eq(@limited.lazy_chain(100N), 100N)
   assert_eq(@limited.insertion_sort([3N, 1N, 2N]), [1N, 2N, 3N])
   assert_eq(@limited.parity(101N), "odd")
   // The README promises these depths.
@@ -112,6 +114,9 @@ fn deepest() -> Int32 {
 test "the limit can be changed, and calls leave the depth as it was" {
   let before = @runtime.max_depth.val
   @runtime.max_depth.val = 1000
+  // The same thunk can be evaluated again when there is more room.
+  assert_eq(outcome(() => @limited.uses_lazy_sum(1N).to_string()), "too deep")
+  assert_eq(outcome(() => @limited.uses_lazy_sum(1N).to_string()), "too deep")
   let n = deepest()
   assert_true(n > 20 && n < 100)
   ignore(outcome(() => @limited.wide_sum(1000N).to_string()))
@@ -122,4 +127,6 @@ test "the limit can be changed, and calls leave the depth as it was" {
   @runtime.max_depth.val = 2000
   assert_true(deepest() > n + 20)
   @runtime.max_depth.val = before
+  assert_eq(@limited.uses_lazy_sum(1N), 301N)
+  assert_eq(@limited.uses_lazy_sum(2N), 302N)
 }

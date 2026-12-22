@@ -253,6 +253,9 @@ partial def uses (self : Name) (b : FnBody) (u : Uses := {}) : Uses :=
   | .ret _ | .jmp .. | .unreachable => u
   | b => uses self b.body u
 
+/-- The primitive that calls the closure of a thunk. -/
+def thunkGet := "lean_thunk_get_own"
+
 /-- Prepares `c` for a limited depth. -/
 def limitDepth (c : Collected) : Collected := Id.run do
   let mut us : Std.HashMap Name Uses := {}
@@ -260,6 +263,8 @@ def limitDepth (c : Collected) : Collected := Id.run do
   for d in c.order do
     let .fdecl (body := b) .. := d | continue
     let u := uses d.name b { size := d.params.size }
+    let getsThunk := u.calls.any fun f => (c.decls[f]?.bind externSymbol?) == some thunkGet
+    let u := { u with applies := u.applies || getsThunk }
     us := us.insert d.name u
     closures := closures.insertMany u.closures
   for (f, impl) in c.impls do us := us.insert f { calls := #[impl] }
@@ -342,7 +347,9 @@ def call (f : Name) (ys : Array String) : EmitM String := do
   let ps := d.params
   if let some s := externSymbol? d then
     let ys := (ps.zip ys).filter (fun (p, _) => !p.ty.isVoid && !p.ty.isErased) |>.map (·.2)
-    let some impl := (← read).c.impls[f]? | return s!"@rt.{primitiveName s}({commas ys})"
+    let some impl := (← read).c.impls[f]? |
+      if s == thunkGet && (← read).c.limited then return s!"@rt.thunk_get_own_limited({commas ys})"
+      return s!"@rt.{primitiveName s}({commas ys})"
     let ps := (← getDecl impl).params.filter (!·.ty.isVoid)
     if ps.size != ys.size || ps.any (·.ty.isErased) then
       throw s!"{impl} does not have the parameters of {f}"
