@@ -20,22 +20,20 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  # The formatter and the generated interfaces can change with the version, so it is fixed.
-  # `version` in ~/.moon/lib/core/moon.mod is the one that is installed.
-  MOONBIT_VERSION: ${{ inputs.moonbit || github.event_name == 'schedule' && 'latest' || '1.0.0-rc2+ca74ebe6d' }}
-
 defaults:
   run:
     shell: bash
 
 jobs:
   moonbit:
-    name: MoonBit (${{ matrix.os }})
+    name: MoonBit (${{ matrix.os }}, ${{ matrix.moonbit }})
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
+        # The formatter and the generated interfaces can change with the version, so the baseline is fixed.
+        # `version` in ~/.moon/lib/core/moon.mod is the one that is installed.
+        moonbit: ${{ fromJSON(format('["{0}", "pre-release"]', inputs.moonbit || github.event_name == 'schedule' && 'latest' || '1.0.0-rc2+ca74ebe6d')) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -44,7 +42,7 @@ jobs:
           persist-credentials: false
       - name: Install MoonBit
         run: |
-          curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
+          curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh | bash -s -- "${{ matrix.moonbit }}"
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - run: moon version --all
       - run: moon update
@@ -53,14 +51,16 @@ jobs:
       - name: Formatting
         run: moon fmt --check
       - name: Generated interfaces are up to date
+        if: matrix.moonbit == 'pre-release'
         run: moon info && git diff --exit-code
 
   lean2mbt:
-    name: lean2mbt (${{ matrix.os }})
+    name: lean2mbt (${{ matrix.os }}, ${{ matrix.moonbit }})
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
+        moonbit: ${{ fromJSON(format('["{0}", "pre-release"]', inputs.moonbit || github.event_name == 'schedule' && 'latest' || '1.0.0-rc2+ca74ebe6d')) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -69,7 +69,7 @@ jobs:
           persist-credentials: false
       - name: Install MoonBit
         run: |
-          curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
+          curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh | bash -s -- "${{ matrix.moonbit }}"
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - name: Install Lean
         run: |
